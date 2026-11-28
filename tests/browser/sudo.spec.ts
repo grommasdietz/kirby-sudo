@@ -240,6 +240,73 @@ test.describe("Sudo mode", () => {
     await other.close();
   });
 
+  test("a strict unlock ending in one tab hides server-rendered values in the other", async ({ page, context }) => {
+    await login(page);
+    const other = await context.newPage();
+    await other.goto("/panel/site");
+    await expect(menuButton(other)).toHaveAttribute("aria-label", "Unlock");
+
+    await page.evaluate(() => window.panel.view.open("reports"));
+    await unlockWithPassword(page);
+    const secret = page.locator(".k-playground-reports-secret");
+    await expect(secret).toHaveText("reports-secret-0815");
+    await expect.poll(() => other.evaluate(() => window.panel.plugins.thirdParty.sudo.allows("area:reports"))).toBe(true);
+
+    // Entering the area in the other tab removes the shared scope. Its
+    // navigation already returned the outline, so it needs only one view request.
+    let views = 0;
+    other.on("request", request => {
+      if (new URL(request.url()).pathname === "/panel/reports") views++;
+    });
+    await other.evaluate(() => window.panel.view.open("reports"));
+    await expect(other.locator(".k-sudo-outline-view")).toBeVisible();
+    await expect(page.locator(".k-sudo-outline-view")).toBeVisible();
+    await expect(secret).toHaveCount(0);
+    expect(views).toBe(1);
+
+    // Both are now inside. Unlock in A again, then leave in B.
+    await page.locator(".k-sudo-outline-view .k-sudo-locked-button").click();
+    await submitPassword(page);
+    await expect(secret).toBeVisible();
+    await expect(other.locator(".k-playground-reports-secret")).toBeVisible();
+    await other.evaluate(() => window.panel.view.open("site"));
+    await expect(page.locator(".k-sudo-outline-view")).toBeVisible();
+    await expect(secret).toHaveCount(0);
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+  });
+
+  test("a forced state load after navigation supersedes the earlier response", async ({ page }) => {
+    await login(page);
+    await page.evaluate(() => window.panel.view.open("reports"));
+    await unlockWithPassword(page);
+    await expect(page.locator(".k-playground-reports-secret")).toBeVisible();
+
+    let release!: () => void;
+    const delayed = new Promise<void>(resolve => { release = resolve; });
+    let captured!: () => void;
+    const received = new Promise<void>(resolve => { captured = resolve; });
+    await page.route(/\/api\/sudo(?:\?|$)/, async route => {
+      const response = await route.fetch();
+      captured();
+      await delayed;
+      await route.fulfill({ response });
+    }, { times: 1 });
+
+    const older = page.evaluate(
+      () => window.panel.plugins.thirdParty.sudo.load({ force: true }),
+    );
+    await received;
+    const allowed = () => page.evaluate(() => window.panel.plugins.thirdParty.sudo.allows("area:reports"));
+    try {
+      await page.evaluate(() => window.panel.view.open("site"));
+      await expect.poll(allowed).toBe(false);
+    } finally {
+      release();
+      await older;
+    }
+    expect(await allowed()).toBe(false);
+  });
+
   test("locks itself after inactivity, and activity keeps it unlocked", async ({ page }) => {
     await page.clock.install();
     await login(page);
@@ -254,8 +321,18 @@ test.describe("Sudo mode", () => {
     await page.clock.fastForward("00:02");
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^4:5\d$/);
 
+    // Only the browser clock advances. The server still holds the grant,
+    // just as it would after another tab extended it.
+    const timeoutCheck = page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/sudo/lock"));
     await page.clock.fastForward("05:05");
+    await timeoutCheck;
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(5:00|4:5\d)$/);
+    await expect(page.locator(".k-page-view")).toBeVisible();
 
+    // End the fixture's server grant without notifying the browser. The
+    // next timeout check must apply the locked state and reload the view.
+    await api(page, "post", "sudo/lock");
+    await page.clock.fastForward("05:05");
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
     await expect(page.locator(".k-panel-notification")).toContainText("locked after inactivity");

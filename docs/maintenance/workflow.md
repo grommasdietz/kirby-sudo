@@ -35,7 +35,7 @@ gh release create v0.1.0 --title v0.1.0 --generate-notes --prerelease
 
 `composer.json` and `package.json` already contain `0.1.0`. From this tag on, Semantic Release continues in `0.x`: a `fix` releases `0.1.1` and a `feat` releases `0.2.0`. The first breaking change, a `feat!:` commit or a `BREAKING CHANGE:` footer, releases `1.0.0`. Use it deliberately for the finished version.
 
-Sites install a tagged version with Composer. Until a site needs a release, install the local checkout through a Composer path repository, as the staging site does.
+Sites install a tagged version with Composer. Use a Composer path repository to test a local checkout before a release.
 
 ---
 

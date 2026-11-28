@@ -4,5 +4,6 @@
     "vendor",
     "playground/kirby",
     "playground/site"
-  ]
+  ],
+  "python.terminal.useEnvFile": true
 }

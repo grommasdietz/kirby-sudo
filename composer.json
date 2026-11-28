@@ -1,7 +1,7 @@
 {
     "name": "grommasdietz/kirby-sudo",
     "description": "Sudo mode for the Kirby Panel: confirm it is you with a passkey, authenticator code or password to unlock protected content",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "type": "kirby-plugin",
     "license": "MIT",
     "authors": [

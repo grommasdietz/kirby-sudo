@@ -244,8 +244,18 @@ final class SudoTest extends SudoTestCase
         $user = $this->signIn();
         $sudo = $this->unlock($user);
 
+        // A stale timer cannot end a grant another tab just extended.
+        $sudo->touch();
         $sudo->lock('timeout');
+        self::assertTrue($sudo->unlocked());
+        self::assertSame(['unlock:password'], $events);
+
+        $session = $this->kirby->auth()->session();
+        $session->set(Sudo::GRANT, [...$session->get(Sudo::GRANT), 'expires' => time()]);
+        $sudo->lock('timeout');
+        self::assertNull($session->get(Sudo::GRANT));
         // A locked session reports nothing.
+        $sudo->lock('timeout');
         $sudo->lock();
 
         self::assertSame(['unlock:password', 'lock:timeout'], $events);

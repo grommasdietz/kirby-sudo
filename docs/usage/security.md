@@ -6,7 +6,7 @@ Sudo mode protects a signed-in Panel session against someone who uses it without
 
 - **The server decides.** A locked session never receives protected views, model content or protected field values from the Panel, and the API answers `423`. The Panel only mirrors the server state.
 - **Kirby's own credentials.** Unlocking uses the user's passkey, authenticator code, password or another enabled Kirby challenge, with Kirby's verification code.
-- **Bound to the session and user.** The grant lives in the session, belongs to the user who unlocked and ends after the timeout, on lock or on logout. Another user in the same browser starts locked.
+- **Bound to the session and user.** The grant lives in the session, belongs to the user who unlocked and ends after the timeout, on lock or on logout. When a tab's countdown expires, the server checks whether another tab extended the grant. Another user in the same browser starts locked.
 - **Single use.** A passkey challenge works once, and a completed verification cannot be replayed.
 - **Rate limited.** Failed attempts count against Kirby's login rate limit for the user's email address. Each sent email code counts as well. Users are never signed out by a failed attempt, as the API never answers `401`.
 - **Writes are checked.** A locked session cannot save or publish changes to a protected field, or change any field of a protected model, through the Panel, the API or Kirby's update methods.
@@ -23,8 +23,9 @@ Sudo mode guards the Panel and Kirby's API for signed-in users. It does not hide
 - **Basic auth.** Requests with basic auth have no session and can never be in sudo mode, so protected API routes refuse them.
 - **Server code.** Updates without a session user, such as scheduled jobs, webhooks and CLI commands, and code that impersonates are not checked.
 - **Nested fields.** `sudo: true` applies to fields at the top level of a blueprint.
+- **Plugin APIs.** Both area modes guard Panel routes. To protect a plugin's Kirby API endpoints, configure matching paths in `api` or call `Sudo::ensure($area)` in those endpoints.
 - **Areas in `values` mode.** Kirby Sudo leaves the area's views open and guards the area's dialogs, drawers, dropdowns and searches. What a locked view shows, and which API routes refuse it, is up to the plugin that offers the mode. Use `'area'` when the whole area must stay closed.
-- **Strict unlocks and tabs.** A strict unlock belongs to the session, like sudo mode. Another tab that stays inside the strict area keeps it, and another tab that enters or leaves the area ends it for all tabs. A tab that is closed without leaving keeps it until sudo mode ends or another view enters or leaves the area. The Panel tells the server which view it is on, and Kirby Sudo relies on that to notice when a tab leaves.
+- **Strict unlocks and tabs.** A strict unlock belongs to the session, like sudo mode. Another tab that stays inside the strict area keeps it, and another tab that enters or leaves the area ends it for all tabs. A tab that is closed without leaving keeps it until sudo mode ends or another view enters or leaves the area. When a tab learns that a strict unlock ended, it shares the change with other open Panel tabs through BroadcastChannel. Receiving tabs reload server-rendered protected views and update views that watch the scope in place. The Panel tells the server which view it is on, and Kirby Sudo relies on that to notice when a tab leaves.
 
 ---
 
