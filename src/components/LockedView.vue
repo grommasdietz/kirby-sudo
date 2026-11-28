@@ -1,7 +1,7 @@
 <template>
   <k-panel-inside class="k-sudo-view">
     <k-header>{{ title ?? $t("grommasdietz.sudo.view.title") }}</k-header>
-    <k-sudo-locked />
+    <k-sudo-locked :strict="strict" />
   </k-panel-inside>
 </template>
 
@@ -14,6 +14,8 @@ export default {
   inheritAttrs: false,
 
   props: {
+    // Sudo mode is on, but the view needs a strict unlock.
+    strict: Boolean,
     title: String,
   },
 };

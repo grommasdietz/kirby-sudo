@@ -6,8 +6,10 @@ use GrommasDietz\Sudo\Guard\ApiGuard;
 use GrommasDietz\Sudo\Guard\ContentGuard;
 use GrommasDietz\Sudo\Guard\PanelGuard;
 use GrommasDietz\Sudo\Sudo;
+use GrommasDietz\Sudo\ViewButton;
 use Kirby\Cms\App;
 use Kirby\Cms\File;
+use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Cms\User;
@@ -47,7 +49,8 @@ App::plugin('grommasdietz/sudo', [
         'methods' => Sudo::DEFAULT_METHODS,
         // Seconds without activity until protected content locks again.
         'timeout' => Sudo::DEFAULT_TIMEOUT,
-        // Panel areas that need sudo mode: ['users', 'system'] or ['banking' => false].
+        // Panel areas that need sudo mode, in their own default mode or as set here:
+        // ['users', 'system'], ['banking' => 'area'], ['banking' => ['strict' => true]] or ['banking' => false].
         'areas' => [],
         // API paths that need sudo mode, relative to the API slug: ['query', 'users/*'].
         'api' => [],
@@ -61,14 +64,25 @@ App::plugin('grommasdietz/sudo', [
         'routes' => require __DIR__ . '/config/api.php',
     ],
     'areas' => [
-        // Opens the unlock dialog from any button with `dialog: 'sudo'`.
         'sudo' => fn () => [
             'label' => 'grommasdietz.sudo',
             'icon' => 'lock',
             'menu' => false,
+            // `- sudo` in a blueprint's `buttons` adds an unlock button to
+            // the view. It only shows while a field of the view is locked.
+            'buttons' => [
+                'sudo' => fn (?ModelWithContent $model = null) => ViewButton::for($model),
+            ],
+            // Opens the unlock dialog from any button with `dialog: 'sudo'`.
+            // `sudo?path=…` verifies for another Panel path than the view.
             'dialogs' => [
                 'sudo' => [
-                    'load' => fn () => ['component' => 'k-sudo-dialog'],
+                    'load' => fn () => [
+                        'component' => 'k-sudo-dialog',
+                        'props' => array_filter([
+                            'path' => is_string($path = App::instance()->request()->get('path')) ? $path : null,
+                        ]),
+                    ],
                     'submit' => fn () => true,
                 ],
             ],

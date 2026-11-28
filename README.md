@@ -50,7 +50,9 @@ fields:
     sudo: true
 ```
 
-Plugins protect their own areas with `'sudo' => true` in the area definition and their own routes with `Sudo::ensure()`. Without Kirby Sudo installed, Kirby ignores the key. See [plugin integration](docs/usage/plugins.md).
+Use `sudo: strict` instead, or `'strict' => true` for an area, to ask again on every visit. A strict unlock ends as soon as the user leaves.
+
+Plugins protect their own areas with `'sudo'` in the area definition, as a whole or only for their values, and their own routes with `Sudo::ensure()`. Without Kirby Sudo installed, Kirby ignores the key. See [plugin integration](docs/usage/plugins.md).
 
 ### Documentation
 

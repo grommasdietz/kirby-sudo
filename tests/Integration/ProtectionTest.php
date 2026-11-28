@@ -31,6 +31,38 @@ final class ProtectionTest extends SudoTestCase
         self::assertFalse($protection->area(null));
     }
 
+    public function testAreasNeedSudoModeAsAWholeOrForTheirValues(): void
+    {
+        $kirby = $this->boot(['areas' => ['system', 'reports', 'ledger' => 'area', 'office' => false, 'users' => 'values']], [
+            'areas' => [
+                'banking' => fn () => ['label' => 'Banking', 'sudo' => 'values'],
+                'ledger' => fn () => ['label' => 'Ledger', 'sudo' => 'values'],
+                'office' => fn () => ['label' => 'Office', 'sudo' => 'values'],
+                'vault' => fn () => ['label' => 'Vault', 'sudo' => true],
+                'notes' => fn () => ['label' => 'Notes', 'sudo' => 'sometimes'],
+                'reports' => fn () => ['label' => 'Reports', 'sudo' => 'values'],
+            ],
+        ]);
+        $protection = Protection::for($kirby);
+
+        // A listed area keeps its own default mode, and is locked as a whole without one.
+        self::assertSame(Protection::VALUES, $protection->mode('reports'));
+
+        self::assertSame(Protection::AREA, $protection->mode('system'));
+        self::assertSame(Protection::AREA, $protection->mode('vault'));
+        self::assertSame(Protection::VALUES, $protection->mode('banking'));
+        self::assertSame(Protection::VALUES, $protection->mode('users'));
+        // The site's option wins over the area's own default.
+        self::assertSame(Protection::AREA, $protection->mode('ledger'));
+        self::assertNull($protection->mode('office'));
+        self::assertNull($protection->mode('notes'));
+        self::assertNull($protection->mode('site'));
+
+        // Only an area that needs sudo mode as a whole is locked by the Panel guard.
+        self::assertFalse($protection->area('banking'));
+        self::assertTrue($protection->area('ledger'));
+    }
+
     public function testBlueprintsProtectModelsAndFields(): void
     {
         $kirby = $this->boot();

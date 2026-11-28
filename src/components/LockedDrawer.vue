@@ -9,11 +9,13 @@
     @submit="$emit('cancel')"
     @tab="$emit('tab', $event)"
   >
-    <k-sudo-locked @unlocked="reopen" />
+    <k-sudo-locked :path="path" :strict="strict" @unlocked="reopen" />
   </k-drawer>
 </template>
 
 <script>
+import { retryPath } from "../sudo.js";
+
 /**
  * Stands in for a protected drawer while the session is locked
  * and opens the drawer again once sudo mode started.
@@ -23,9 +25,17 @@ export default {
 
   props: {
     retry: Object,
+    // Sudo mode is on, but the drawer needs a strict unlock.
+    strict: Boolean,
   },
 
   emits: ["cancel", "crumb", "input", "submit", "tab"],
+
+  computed: {
+    path() {
+      return retryPath(this.retry) ?? undefined;
+    },
+  },
 
   methods: {
     async reopen() {

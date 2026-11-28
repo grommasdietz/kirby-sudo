@@ -28,6 +28,7 @@ final class SudoTest extends SudoTestCase
             'timeout' => 300,
             'methods' => ['password'],
             'menu' => true,
+            'scopes' => [],
         ], $sudo->state());
         self::assertSame(['method' => 'password'], $sudo->begin('password'));
 
@@ -178,6 +179,43 @@ final class SudoTest extends SudoTestCase
         Sudo::ensure();
 
         $this->addToAssertionCount(1);
+    }
+
+    public function testAnAreaDecidesWhetherItsChecksNeedSudoMode(): void
+    {
+        $this->boot(['areas' => ['ledger' => 'area', 'office' => false]], [
+            'areas' => [
+                'banking' => fn () => ['label' => 'Banking', 'sudo' => 'values'],
+                'ledger' => fn () => ['label' => 'Ledger'],
+                'office' => fn () => ['label' => 'Office', 'sudo' => 'values'],
+            ],
+        ]);
+        $user = $this->signIn();
+
+        self::assertSame('values', Sudo::area('banking'));
+        self::assertSame('area', Sudo::area('ledger'));
+        self::assertNull(Sudo::area('office'));
+
+        // An area that needs no sudo mode shows its values and passes its checks.
+        self::assertTrue(Sudo::active('office'));
+        Sudo::ensure('office');
+
+        foreach (['banking', 'ledger'] as $area) {
+            self::assertFalse(Sudo::active($area));
+
+            try {
+                Sudo::ensure($area);
+                self::fail('A locked session must not pass the checks of ' . $area . '.');
+            } catch (SudoRequiredException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $this->unlock($user);
+
+        self::assertTrue(Sudo::active('banking'));
+        Sudo::ensure('banking');
+        Sudo::ensure('ledger');
     }
 
     public function testImpersonationAndMissingUsersHaveNoSudoMode(): void

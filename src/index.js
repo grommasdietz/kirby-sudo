@@ -3,9 +3,12 @@ import Gate from "./components/Gate.vue";
 import Locked from "./components/Locked.vue";
 import LockedDrawer from "./components/LockedDrawer.vue";
 import LockedField from "./components/LockedField.vue";
+import LockedSection from "./components/LockedSection.vue";
 import LockedView from "./components/LockedView.vue";
 import MenuButton from "./components/MenuButton.vue";
+import OutlineView from "./components/OutlineView.vue";
 import UnlockDialog from "./components/UnlockDialog.vue";
+import ViewButton from "./components/ViewButton.vue";
 import { menu } from "./menu.js";
 import { sudo } from "./sudo.js";
 
@@ -18,7 +21,10 @@ panel.plugin("grommasdietz/sudo", {
     "k-sudo-gate": Gate,
     "k-sudo-locked": Locked,
     "k-sudo-menu-button": MenuButton,
+    "k-sudo-outline-view": OutlineView,
+    "k-sudo-section": LockedSection,
     "k-sudo-view": LockedView,
+    "k-sudo-view-button": ViewButton,
   },
   fields: {
     sudo: LockedField,

@@ -1,0 +1,13 @@
+Title: Ledger
+
+----
+
+Balance: ledger-balance-4711
+
+----
+
+Notes: Public ledger notes
+
+----
+
+Uuid: l3dg3rpl4ygr0und

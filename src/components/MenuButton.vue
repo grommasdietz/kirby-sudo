@@ -78,7 +78,9 @@ export default {
 </script>
 
 <style>
+/* Kirby's badge moves out by 40% of its width, which pushes the wide countdown
+   to the edge of the menu. A fixed offset keeps it in line with short badges. */
 .k-sudo-menu-button .k-button-badge {
-  font-variant-numeric: tabular-nums;
+  transform: translate(var(--spacing-1), -20%);
 }
 </style>
