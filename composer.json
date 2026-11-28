@@ -1,6 +1,6 @@
 {
     "name": "grommasdietz/kirby-sudo",
-    "description": "Kirby Sudo plugin for Kirby CMS",
+    "description": "Sudo mode for the Kirby Panel: confirm it is you with a passkey, authenticator code or password to unlock protected content",
     "version": "0.1.0",
     "type": "kirby-plugin",
     "license": "MIT",
@@ -21,7 +21,11 @@
         "kirby",
         "kirby-cms",
         "kirby-plugin",
-        "kirby6"
+        "kirby6",
+        "sudo",
+        "passkey",
+        "webauthn",
+        "security"
     ],
     "autoload": {
         "psr-4": {
