@@ -1,0 +1,23 @@
+# Boilerplate archive policy
+#
+# While this repository is still the reusable boilerplate, GitHub source archives
+# must contain the initializer, documentation, tests, playground and workflows.
+# tools/cleanup-template.php replaces this file with the runtime-only plugin
+# policy after a new repository has been initialized.
+
+.DS_Store export-ignore
+__MACOSX/ export-ignore
+.php-cs-fixer.cache export-ignore
+.phpunit.cache/ export-ignore
+node_modules/ export-ignore
+playwright-report/ export-ignore
+test-results/ export-ignore
+vendor/ export-ignore
+kirby/ export-ignore
+playground/.env export-ignore
+playground/accounts/ export-ignore
+playground/cache/ export-ignore
+playground/logs/ export-ignore
+playground/media/ export-ignore
+playground/sessions/ export-ignore
+index.dev.js export-ignore

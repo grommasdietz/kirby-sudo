@@ -1,0 +1,12 @@
+title: Playground
+
+options:
+  changeStatus: true
+
+fields:
+  pages:
+    type: pagelist
+  demo:
+    type: demo
+    label: Demo field
+    message: Your custom field
