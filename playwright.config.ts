@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 function defaultWebPort() {
-  const repoName = process.cwd().split(/[/\\]/).pop() ?? "kirby-plugin";
+  const repoName = process.cwd().split(/[/\\]/).pop() ?? "kirby-sudo";
   let hash = 0;
 
   for (const character of repoName) {
@@ -11,7 +11,8 @@ function defaultWebPort() {
   return 8700 + hash;
 }
 
-const WEB_HOST = process.env.PLAYWRIGHT_WEB_HOST ?? "127.0.0.1";
+// Passkeys need a domain as their relying party, so the tests use localhost.
+const WEB_HOST = process.env.PLAYWRIGHT_WEB_HOST ?? "localhost";
 const WEB_PORT = Number(process.env.PLAYWRIGHT_WEB_PORT ?? String(defaultWebPort()));
 const BASE_URL =
   process.env.PLAYWRIGHT_BASE_URL ?? `http://${WEB_HOST}:${WEB_PORT}`;

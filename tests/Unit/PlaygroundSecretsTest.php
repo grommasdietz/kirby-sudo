@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests\Unit;
+namespace GrommasDietz\Sudo\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

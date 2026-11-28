@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PANEL_EMAIL = process.env.KIRBY_USER_EMAIL ?? "admin@kirby-plugin.test";
+const PANEL_EMAIL = process.env.KIRBY_USER_EMAIL ?? "admin@kirby-sudo.test";
 const PANEL_PASSWORD = process.env.KIRBY_USER_PASSWORD ?? "playwright";
 
 test.describe("Panel authentication", () => {
@@ -13,7 +13,5 @@ test.describe("Panel authentication", () => {
 
     await expect(page).toHaveURL(/\/panel/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.goto("/panel/site");
-    await expect(page.locator(".k-demo-field")).toContainText("Your custom field");
   });
 });

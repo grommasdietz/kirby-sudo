@@ -39,7 +39,7 @@ if (!class_exists('Kirby\\Filesystem\\Dir')) {
 
 require __DIR__ . '/../tests/Support/TestEnvironment.php';
 
-use Kirby\Plugin\Tests\Support\TestEnvironment;
+use GrommasDietz\Sudo\Tests\Support\TestEnvironment;
 
 $options = getopt(
     '',
@@ -65,11 +65,12 @@ $value = static function (mixed $option, string $environment, string $fallback):
     return $fallback;
 };
 
-$email = $value($options['email'] ?? null, 'KIRBY_USER_EMAIL', 'admin@kirby-plugin.test');
+$email = $value($options['email'] ?? null, 'KIRBY_USER_EMAIL', 'admin@kirby-sudo.test');
 $password = $value($options['password'] ?? null, 'KIRBY_USER_PASSWORD', 'playwright');
 $name = $value($options['name'] ?? null, 'KIRBY_USER_NAME', 'Test Admin');
 $role = $value($options['role'] ?? null, 'KIRBY_USER_ROLE', 'admin');
 $delete = array_key_exists('delete', $options);
+$iban = 'DE00 1234 5678 9012 3456 78';
 
 $kirby = TestEnvironment::boot();
 $kirby->impersonate('kirby');
@@ -96,6 +97,7 @@ if ($user !== null) {
     // Update existing user's password to ensure it matches what tests expect
     // (can't delete+recreate because Kirby prevents deleting the last admin)
     $user->changePassword($password);
+    $user->update(['iban' => $iban]);
     fwrite(STDOUT, "Updated password for existing user {$email}\n");
     exit(0);
 }
@@ -105,6 +107,8 @@ $kirby->users()->create([
     'name' => $name,
     'role' => $role,
     'password' => $password,
+    // A fictional value for the protected field of the playground's admin blueprint.
+    'iban' => $iban,
 ]);
 
 fwrite(STDOUT, "Created user {$email}\n");

@@ -29,7 +29,7 @@ labels: bug
 
 ## Setup details
 
-**Kirby Plugin version**
+**Kirby Sudo version**
 
 <!-- Plugin version or commit hash. -->
 

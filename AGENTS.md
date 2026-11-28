@@ -1,17 +1,22 @@
 # Agent guide
 
-Template for Grommas Dietz Kirby plugins. Repositories created from it keep the shared workflow below and add their own rules above it.
+## Project rules
 
-## Template rules
+- **The server decides.** Every protection is enforced in PHP: `PanelGuard`, `ApiGuard`, `ContentGuard` or `Sudo::ensure()`. Panel code only mirrors the grant and must never be the only check.
+- **Stay on Kirby's public extension points.** Use hooks, the API authentication handler, auth challenges, rate limits and blueprints. Do not call `@internal` core methods, and wrap core pieces only where Kirby offers no extension point, calling the original inside.
+- **Never answer 401.** The Panel signs the user out on a 401, so failed or missing verification answers 403, 409, 400, 423 or 429.
+- **Keep the grant small.** Sudo mode is one session value bound to the user. Do not persist anything else, and clear it in `user.logout:before`.
+- **Plugins opt in without a dependency.** Areas declare `'sudo' => true`, routes call `Sudo::ensure()` behind `class_exists()`. Keep both contracts stable.
+- Keep `docs/usage/security.md` accurate whenever protection behavior changes, including its limits.
+- Playground fixtures in `playground/site/**` and `playground/content/vault/` back the integration and browser tests. Change them together with the tests.
+- While the repository is private, CI stays off and both verify commands run locally before every merge. Versions stay below `1.0.0` until the plugin is complete. See [Releasing](docs/maintenance/workflow.md#before-the-public-release).
 
-- **One distribution policy.** Dependency-free plugins may use GitHub tag archives. Plugins with unbundled runtime dependencies are Composer-only. Do not upload redundant source or vendor-inclusive ZIP assets.
-- **Synchronized versions.** The Git tag, `composer.json` and the private tooling-only `package.json` contain the same version. Semantic Release updates them together. Use `pnpm run build:check` to detect stale Panel assets.
-- Plugin entry: `index.php` registers `App::plugin('<vendor>/<handle>', ...)`. PHP code lives under `lib/`. Panel source in `src/` builds with kirbyup into root `index.js` and `index.css`.
-- Playground: `playground/` is a disposable Kirby site for integration and browser tests. Seed and reset it with the repository scripts and keep fixtures under `playground/site/**` minimal.
-- Root PHP tests stay self-contained through root Composer dev dependencies. Use the playground install only for application and browser tests.
-- Add new plugin folders and fixtures to `psalm.xml.dist` when they contain PHP that Psalm should inspect.
-- Commitlint enforces the commit format. The editor does not prefill commit messages.
-- Before sharing or releasing an archive, run `pnpm run docs:verify` and `pnpm run test:archive`. State any intentionally skipped suite in the PR description.
+## References
+
+- [Usage](docs/usage/index.md)
+- [Security model](docs/usage/security.md)
+- [Architecture](docs/usage/architecture.md)
+- [Tests](docs/contributions/tests.md)
 
 <!-- shared:kirby-plugin-workflow — identical in every Grommas Dietz Kirby plugin repository. Change it in kirby-plugin first, then copy it unchanged. -->
 

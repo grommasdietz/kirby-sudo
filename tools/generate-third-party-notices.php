@@ -102,8 +102,8 @@ if (is_file($outFile)) {
 
 $hasSections = count($sections) > 0;
 $intro = $hasSections
-    ? 'Kirby Plugin uses the following third-party dependencies:'
-    : 'Kirby Plugin does not use any generated third-party dependency notices.';
+    ? 'Kirby Sudo uses the following third-party dependencies:'
+    : 'Kirby Sudo does not use any generated third-party dependency notices.';
 
 $header = <<<MD
 # Third-party notices

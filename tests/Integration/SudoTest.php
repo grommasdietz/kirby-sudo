@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace GrommasDietz\Sudo\Tests\Integration;
+
+use GrommasDietz\Sudo\Exception\SudoRequiredException;
+use GrommasDietz\Sudo\Exception\VerificationException;
+use GrommasDietz\Sudo\MenuButton;
+use GrommasDietz\Sudo\Sudo;
+use GrommasDietz\Sudo\Tests\Support\SudoTestCase;
+use Kirby\Cms\User;
+use Kirby\Toolkit\Totp;
+
+final class SudoTest extends SudoTestCase
+{
+    public function testSessionStartsLockedAndPasswordUnlocksIt(): void
+    {
+        $this->boot();
+        $user = $this->signIn();
+        $sudo = Sudo::for($user);
+
+        self::assertFalse($sudo->unlocked());
+        self::assertFalse(Sudo::active());
+        self::assertSame([
+            'unlocked' => false,
+            'expiresIn' => 0,
+            'timeout' => 300,
+            'methods' => ['password'],
+            'menu' => true,
+        ], $sudo->state());
+        self::assertSame(['method' => 'password'], $sudo->begin('password'));
+
+        $sudo->unlock('password', self::PASSWORD);
+
+        self::assertTrue($sudo->unlocked());
+        self::assertTrue(Sudo::active());
+        self::assertGreaterThan(290, $sudo->remaining());
+
+        $sudo->lock();
+
+        self::assertFalse($sudo->unlocked());
+    }
+
+    public function testFailedVerificationNeverSignsTheUserOut(): void
+    {
+        $failed = [];
+        $this->boot(props: ['hooks' => [
+            'grommasdietz.sudo.unlock:failed' => function (User $user, string $method) use (&$failed): void {
+                $failed[] = $method;
+            },
+        ]]);
+        $user = $this->signIn();
+
+        try {
+            Sudo::for($user)->unlock('password', 'TEST-wrong-password');
+            self::fail('A wrong password must not unlock sudo mode.');
+        } catch (VerificationException $exception) {
+            self::assertSame(403, $exception->getHttpCode());
+            self::assertSame('error.grommasdietz.sudo.failed', $exception->getKey());
+        }
+
+        self::assertFalse(Sudo::active());
+        self::assertSame($user->id(), $this->kirby->user()?->id());
+        self::assertSame(['password'], $failed);
+        self::assertNotSame([], $this->kirby->auth()->log());
+    }
+
+    public function testMethodsFollowTheConfiguredOrderAndTheUsersCredentials(): void
+    {
+        $this->boot(['methods' => ['password', 'totp', 'email', 'sms']]);
+        $user = $this->signIn();
+
+        self::assertSame(['password', 'email'], Sudo::for($user)->methods());
+
+        $user->updateSecret('totp', (new Totp())->secret());
+
+        self::assertSame(['password', 'totp', 'email'], Sudo::for($user)->methods());
+    }
+
+    public function testAuthenticatorCodeUnlocksAfterAChallenge(): void
+    {
+        $this->boot();
+        $user = $this->signIn();
+        $totp = new Totp();
+        $user->updateSecret('totp', $totp->secret());
+        $sudo = Sudo::for($user);
+
+        self::assertSame(['totp', 'password'], $sudo->methods());
+
+        try {
+            $sudo->unlock('totp', $totp->generate());
+            self::fail('A code without a started challenge must not unlock sudo mode.');
+        } catch (VerificationException $exception) {
+            self::assertSame(409, $exception->getHttpCode());
+        }
+
+        self::assertSame(['method' => 'totp'], $sudo->begin('totp'));
+
+        try {
+            $sudo->unlock('totp', '000000' === $totp->generate() ? '111111' : '000000');
+            self::fail('A wrong code must not unlock sudo mode.');
+        } catch (VerificationException $exception) {
+            self::assertSame(403, $exception->getHttpCode());
+        }
+
+        // A code stays valid for a retry within the challenge's lifetime.
+        $sudo->unlock('totp', $totp->generate());
+
+        self::assertTrue($sudo->unlocked());
+        self::assertNull($this->kirby->auth()->session()->get(Sudo::PENDING));
+    }
+
+    public function testUnconfiguredMethodsAreRefused(): void
+    {
+        $this->boot();
+        $user = $this->signIn();
+
+        try {
+            Sudo::for($user)->begin('email');
+            self::fail('A method that the site does not list must be refused.');
+        } catch (VerificationException $exception) {
+            self::assertSame(400, $exception->getHttpCode());
+            self::assertSame('error.grommasdietz.sudo.unavailable', $exception->getKey());
+        }
+    }
+
+    public function testTimeoutIsClampedAndActivityExtendsTheGrant(): void
+    {
+        $this->boot(['timeout' => 5]);
+        $user = $this->signIn();
+        $sudo = $this->unlock($user);
+
+        self::assertSame(Sudo::MIN_TIMEOUT, $sudo->timeout());
+
+        $session = $this->kirby->auth()->session();
+        $grant = $session->get(Sudo::GRANT);
+        $session->set(Sudo::GRANT, [...$grant, 'expires' => time() + 3]);
+
+        self::assertLessThanOrEqual(3, $sudo->remaining());
+
+        $sudo->touch();
+
+        self::assertGreaterThan(20, $sudo->remaining());
+
+        $session->set(Sudo::GRANT, [...$grant, 'expires' => time() - 1]);
+        $sudo->touch();
+
+        self::assertFalse($sudo->unlocked());
+    }
+
+    public function testGrantBelongsToTheUserWhoUnlocked(): void
+    {
+        $this->boot();
+        $first = $this->signIn('first@example.invalid');
+        $this->unlock($first);
+        $second = $this->signIn('second@example.invalid');
+
+        self::assertTrue(Sudo::for($first)->unlocked());
+        self::assertFalse(Sudo::for($second)->unlocked());
+        self::assertFalse(Sudo::active());
+    }
+
+    public function testEnsureRequiresSudoMode(): void
+    {
+        $this->boot();
+        $user = $this->signIn();
+
+        try {
+            Sudo::ensure();
+            self::fail('A locked session must not pass.');
+        } catch (SudoRequiredException $exception) {
+            self::assertSame(423, $exception->getHttpCode());
+            self::assertSame('error.grommasdietz.sudo.required', $exception->getKey());
+        }
+
+        $this->unlock($user);
+        Sudo::ensure();
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testImpersonationAndMissingUsersHaveNoSudoMode(): void
+    {
+        $this->boot();
+
+        self::assertNull(Sudo::current());
+
+        $this->kirby->impersonate('kirby');
+
+        self::assertNull(Sudo::current());
+        self::assertFalse(Sudo::active());
+    }
+
+    public function testHooksReportUnlockAndLock(): void
+    {
+        $events = [];
+        $this->boot(props: ['hooks' => [
+            'grommasdietz.sudo.unlock:after' => function (User $user, string $method) use (&$events): void {
+                $events[] = 'unlock:' . $method;
+            },
+            'grommasdietz.sudo.lock:after' => function (User $user, string $reason) use (&$events): void {
+                $events[] = 'lock:' . $reason;
+            },
+        ]]);
+        $user = $this->signIn();
+        $sudo = $this->unlock($user);
+
+        $sudo->lock('timeout');
+        // A locked session reports nothing.
+        $sudo->lock();
+
+        self::assertSame(['unlock:password', 'lock:timeout'], $events);
+    }
+
+    public function testLogoutEndsSudoMode(): void
+    {
+        $this->boot();
+        $user = $this->signIn();
+        $this->unlock($user);
+        $session = $this->kirby->auth()->session();
+
+        $user->logout($session);
+
+        self::assertNull($session->get(Sudo::GRANT));
+    }
+
+    public function testMenuOptionAndButton(): void
+    {
+        $this->boot(['menu' => false]);
+        $user = $this->signIn();
+
+        self::assertFalse(Sudo::for($user)->state()['menu']);
+        self::assertInstanceOf(MenuButton::class, Sudo::menuButton());
+        self::assertSame(
+            ['component' => 'k-sudo-menu-button', 'key' => 'sudo', 'props' => []],
+            Sudo::menuButton()->render(),
+        );
+    }
+}

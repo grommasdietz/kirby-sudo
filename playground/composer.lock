@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "344fdd8bed08e5dad48bececd7e87b68",
+    "content-hash": "ab7a75165d8b14b75118fab9d50309a6",
     "packages": [
         {
             "name": "christian-riesen/base32",
@@ -539,12 +539,12 @@
             "published-time": "2020-12-28T15:05:43+00:00"
         },
         {
-            "name": "grommasdietz/kirby-plugin",
-            "version": "1.3.2",
+            "name": "grommasdietz/kirby-sudo",
+            "version": "0.1.0",
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "ef2d58e07c5810446071e75baa0dc3f58b0eb4af"
+                "reference": "7f52284207eadfa37f1516326a13d5d0b65e02fc"
             },
             "require": {
                 "getkirby/composer-installer": "^1.2",
@@ -567,7 +567,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "GrommasDietz\\KirbyPlugin\\": "lib/"
+                    "GrommasDietz\\Sudo\\": "lib/"
                 }
             },
             "scripts": {
@@ -653,7 +653,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "Opinionated boilerplate for Kirby CMS plugins",
+            "description": "Kirby Sudo plugin for Kirby CMS",
             "keywords": [
                 "kirby",
                 "kirby-cms",
@@ -661,9 +661,9 @@
                 "kirby6"
             ],
             "support": {
-                "issues": "https://github.com/grommasdietz/kirby-plugin/issues",
-                "source": "https://github.com/grommasdietz/kirby-plugin",
-                "docs": "https://github.com/grommasdietz/kirby-plugin/blob/main/README.md"
+                "issues": "https://github.com/grommasdietz/kirby-sudo/issues",
+                "source": "https://github.com/grommasdietz/kirby-sudo",
+                "docs": "https://github.com/grommasdietz/kirby-sudo/blob/main/README.md"
             },
             "transport-options": {
                 "relative": true
@@ -1446,16 +1446,16 @@
         },
         {
             "name": "symfony/yaml",
-            "version": "v7.4.23",
+            "version": "v7.4.25",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/yaml.git",
-                "reference": "1e601207ffe627a2e621faa9d661f1d32dcf1cec"
+                "reference": "539dd469c25466d7225d6cadac1795201c9cf454"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/yaml/zipball/1e601207ffe627a2e621faa9d661f1d32dcf1cec",
-                "reference": "1e601207ffe627a2e621faa9d661f1d32dcf1cec",
+                "url": "https://api.github.com/repos/symfony/yaml/zipball/539dd469c25466d7225d6cadac1795201c9cf454",
+                "reference": "539dd469c25466d7225d6cadac1795201c9cf454",
                 "shasum": ""
             },
             "require": {
@@ -1498,7 +1498,7 @@
             "description": "Loads and dumps YAML files",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/yaml/tree/v7.4.23"
+                "source": "https://github.com/symfony/yaml/tree/v7.4.25"
             },
             "funding": [
                 {
@@ -1518,15 +1518,15 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-04T08:27:22+00:00",
-            "published-time": "2026-11-04T11:28:41+00:00"
+            "time": "2026-11-27T13:07:44+00:00",
+            "published-time": "2026-11-27T14:41:42+00:00"
         }
     ],
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "grommasdietz/kirby-plugin": 20
+        "grommasdietz/kirby-sudo": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

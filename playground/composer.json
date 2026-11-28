@@ -8,7 +8,7 @@
   ],
   "require": {
     "php": "^8.3",
-    "grommasdietz/kirby-plugin": "*@dev",
+    "grommasdietz/kirby-sudo": "*@dev",
     "getkirby/cms": "^6.0"
   },
   "config": {

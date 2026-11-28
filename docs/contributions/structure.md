@@ -7,8 +7,10 @@ Runtime entry points:
 
 Authoring sources:
 
-- `src/index.js`, `src/components/**`: Panel code built with `kirbyup`.
-- `lib/` (PHP): add classes under the `GrommasDietz\\KirbyPlugin\\` namespace.
+- `src/index.js`, `src/sudo.js`, `src/menu.js`, `src/webauthn.js`, `src/components/**`: Panel code built with `kirbyup`.
+- `lib/` (PHP): classes under the `GrommasDietz\\Sudo\\` namespace. `lib/Guard/` holds the Panel, API and content guards.
+- `config/api.php`: the `sudo` API routes.
+- `translations/`: Panel strings and error messages in English, German and French.
 
 Optional plugin folders. Add them only when they contain shipped files. Skip empty placeholders:
 
@@ -23,7 +25,7 @@ Optional plugin folders. Add them only when they contain shipped files. Skip emp
 Playground:
 
 - `playground/`: self-contained Kirby site for integration/browser tests.
-- `playground/site/blueprints/site.yml`: includes the demo field so the Panel shows something on first boot (remove or replace as needed).
+- `playground/site/config/config.php` protects the `system` area. The `vault` page blueprint protects the page, and the site and admin blueprints protect the `apikey` and `iban` fields. Browser and integration tests rely on these fixtures.
 
 When you add blocks, marks, fields, routes, config folders, or other Kirby pieces:
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eeb7e0ea69f7cc7142a675b458739705",
+    "content-hash": "576733624ae48ca552db20690fde5906",
     "packages": [
         {
             "name": "getkirby/composer-installer",
@@ -7869,5 +7869,5 @@
     "platform-overrides": {
         "php": "8.3.16"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

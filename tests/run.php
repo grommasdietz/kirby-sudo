@@ -16,12 +16,12 @@ if (!is_file($autoload)) {
 require $autoload;
 require __DIR__ . '/Support/TestEnvironment.php';
 
-use Kirby\Plugin\Tests\Support\TestEnvironment;
+use GrommasDietz\Sudo\Tests\Support\TestEnvironment;
 
 try {
     $kirby = TestEnvironment::boot();
 
-    if ($kirby->plugin('grommasdietz/plugin') === null) {
+    if ($kirby->plugin('grommasdietz/sudo') === null) {
         throw new RuntimeException('Plugin registration failed.');
     }
 

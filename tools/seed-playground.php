@@ -11,7 +11,7 @@ if ($resetCode !== 0) {
     exit($resetCode);
 }
 
-$email = getenv('KIRBY_USER_EMAIL') ?: 'admin@kirby-plugin.test';
+$email = getenv('KIRBY_USER_EMAIL') ?: 'admin@kirby-sudo.test';
 $password = getenv('KIRBY_USER_PASSWORD') ?: 'playwright';
 $name = getenv('KIRBY_USER_NAME') ?: 'Test Admin';
 $role = getenv('KIRBY_USER_ROLE') ?: 'admin';

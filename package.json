@@ -1,7 +1,7 @@
 {
-  "name": "kirby-plugin",
-  "version": "1.3.2",
-  "description": "Opinionated boilerplate for Kirby CMS plugins",
+  "name": "kirby-sudo",
+  "version": "0.1.0",
+  "description": "Sudo mode for the Kirby Panel: confirm it is you with a passkey, authenticator code or password to unlock protected content",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
