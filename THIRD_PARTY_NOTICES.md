@@ -1,6 +1,6 @@
 # Third-party notices
 
-Kirby Plugin uses the following third-party dependencies:
+Kirby Sudo uses the following third-party dependencies:
 
 ---
 

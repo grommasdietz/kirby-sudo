@@ -1,15 +1,37 @@
 # Architecture
 
-Document the plugin internals here as its architecture develops:
+Kirby Sudo uses Kirby's own extension points and changes no core files. It wraps two core pieces, the Panel menu component and the API authentication handler, and calls the originals inside, so their behavior stays Kirby's.
 
-- Main runtime entry points (`index.php`, compiled Panel assets, optional routes/hooks)
-- Data flow between Panel/UI and PHP runtime
-- Storage concerns (content fields, cache, external APIs, filesystem paths). Follow the [storage tiers](./storage.md)
-- Important extension points (blueprints, snippets, templates, custom APIs)
-- Constraints and tradeoffs future contributors should keep in mind
+## Server
 
-Keep this page focused on implementation concepts, not onboarding steps.
+| Part | Kirby extension point | Role |
+| --- | --- | --- |
+| `Sudo` | Auth challenges, password check, rate limits, session | Verifies the user and keeps the grant |
+| `Protection` | Options, area extensions, blueprints, Kirby's security routes | Decides what needs sudo mode |
+| `PanelGuard` | `panel.route:before` hook | Wraps the action of a protected Panel route |
+| `ApiGuard` | API `authentication` handler | Runs Kirby's handler, then refuses protected API requests |
+| `ContentGuard` | `*.update:before` hooks | Refuses changes to protected fields and models |
+
+The grant is one session value with the user ID, the method, the verification time and the expiry. A started verification keeps Kirby's pending challenge data in a second session value until it succeeds or expires. Kirby Sudo stores nothing else, and logging out removes both values.
+
+`PanelGuard` keeps a protected route's pattern, attributes and arguments and only wraps its action. A locked view of an area never runs the original action. A locked view of a model runs it for the title and breadcrumb only. A view with protected fields runs it and removes their values from the content versions and their props from the tab.
+
+`ApiGuard` reads the request path the way Kirby's router does. It refuses requests before their action runs, so Kirby returns the refusal as a JSON error with status `423`.
+
+## Panel
+
+| Part | Role |
+| --- | --- |
+| `src/sudo.js` | Mirrors the grant, counts down, extends it after activity, syncs tabs with a `BroadcastChannel` and reloads what depends on it |
+| `src/menu.js` | Wraps Kirby's `k-panel-menu` and adds the lock button to the items it receives |
+| `k-sudo-dialog` | Verifies with one of the user's methods and opens a locked dialog or drawer again |
+| `k-sudo-view`, `k-sudo-drawer`, `k-sudo-field` | Locked placeholders that the server sends instead of protected content |
+| `k-sudo-locked`, `k-sudo-gate` | Placeholder and gate for plugin views |
+
+Activity reaches the server at most every tenth of the timeout, between 5 and 30 seconds, and once more shortly before the grant would end. A prepared passkey challenge on hover or focus lets the browser prompt follow the click right away.
+
+Kirby keeps its WebAuthn Panel helper internal. `src/webauthn.js` mirrors its encoding, so the payload matches what Kirby's WebAuthn service verifies.
 
 ---
 
-Next: Continue with [Storage](./storage.md)
+Next: Continue with [Contributions](../contributions/index.md)

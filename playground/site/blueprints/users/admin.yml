@@ -1,0 +1,10 @@
+title: Admin
+
+fields:
+  phone:
+    type: tel
+    label: Phone
+  iban:
+    type: text
+    label: IBAN
+    sudo: true

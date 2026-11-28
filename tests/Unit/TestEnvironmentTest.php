@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests\Unit;
+namespace GrommasDietz\Sudo\Tests\Unit;
 
 use Kirby\Cms\App;
-use Kirby\Plugin\Tests\Support\TestEnvironment;
-use Kirby\Plugin\Tests\TestCase;
+use GrommasDietz\Sudo\Tests\Support\TestEnvironment;
+use GrommasDietz\Sudo\Tests\TestCase;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 

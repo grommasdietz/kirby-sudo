@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests;
+namespace GrommasDietz\Sudo\Tests;
 
 use Kirby\Cms\App;
-use Kirby\Plugin\Tests\Support\TestEnvironment;
+use GrommasDietz\Sudo\Tests\Support\TestEnvironment;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 
 /**

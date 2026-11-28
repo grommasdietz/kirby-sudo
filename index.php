@@ -2,19 +2,29 @@
 
 declare(strict_types=1);
 
+use GrommasDietz\Sudo\Guard\ApiGuard;
+use GrommasDietz\Sudo\Guard\ContentGuard;
+use GrommasDietz\Sudo\Guard\PanelGuard;
+use GrommasDietz\Sudo\Sudo;
 use Kirby\Cms\App;
+use Kirby\Cms\File;
+use Kirby\Cms\Page;
+use Kirby\Cms\Site;
+use Kirby\Cms\User;
+use Kirby\Http\Route;
+use Kirby\Session\Session;
 
 // A Composer installation, also a local path install or the playground, already autoloads the plugin and
 // its dependencies. Only a manual installation loads the plugin's own vendor folder, so the development
 // packages of a checkout never replace the site's.
-if (!class_exists(\GrommasDietz\KirbyPlugin\Fields\DemoField::class)) {
+if (!class_exists(\GrommasDietz\Sudo\Sudo::class)) {
     $autoload = __DIR__ . '/vendor/autoload.php';
 
     if (is_file($autoload)) {
         require_once $autoload;
     } else {
         spl_autoload_register(static function (string $class): void {
-            $prefix = 'GrommasDietz\\KirbyPlugin\\';
+            $prefix = 'GrommasDietz\\Sudo\\';
 
             if (!str_starts_with($class, $prefix)) {
                 return;
@@ -30,8 +40,66 @@ if (!class_exists(\GrommasDietz\KirbyPlugin\Fields\DemoField::class)) {
     }
 }
 
-App::plugin('grommasdietz/plugin', [
-    'fields' => [
-        'demo' => GrommasDietz\KirbyPlugin\Fields\DemoField::class,
+App::plugin('grommasdietz/sudo', [
+    'options' => [
+        // Verification methods in order of preference: Kirby challenge
+        // types such as `webauthn`, `totp` or `email`, and `password`.
+        'methods' => Sudo::DEFAULT_METHODS,
+        // Seconds without activity until protected content locks again.
+        'timeout' => Sudo::DEFAULT_TIMEOUT,
+        // Panel areas that need sudo mode: ['users', 'system'] or ['banking' => false].
+        'areas' => [],
+        // API paths that need sudo mode, relative to the API slug: ['query', 'users/*'].
+        'api' => [],
+        // Managing passkeys, authenticator apps, email and password needs sudo mode.
+        'credentials' => true,
+        // Add the lock button above Log out in the Panel menu.
+        'menu' => true,
+    ],
+    'api' => [
+        'authentication' => ApiGuard::authentication(),
+        'routes' => require __DIR__ . '/config/api.php',
+    ],
+    'areas' => [
+        // Opens the unlock dialog from any button with `dialog: 'sudo'`.
+        'sudo' => fn () => [
+            'label' => 'grommasdietz.sudo',
+            'icon' => 'lock',
+            'menu' => false,
+            'dialogs' => [
+                'sudo' => [
+                    'load' => fn () => ['component' => 'k-sudo-dialog'],
+                    'submit' => fn () => true,
+                ],
+            ],
+        ],
+    ],
+    'hooks' => [
+        'panel.route:before' => function (Route $route, ?string $path = null, string $method = 'GET'): Route {
+            return PanelGuard::route($route, $path, $method);
+        },
+        'page.update:before' => function (Page $page, array $strings, ?string $languageCode = null): void {
+            ContentGuard::update($page, $strings, $languageCode);
+        },
+        'site.update:before' => function (Site $site, array $strings, ?string $languageCode = null): void {
+            ContentGuard::update($site, $strings, $languageCode);
+        },
+        'user.update:before' => function (User $user, array $strings, ?string $languageCode = null): void {
+            ContentGuard::update($user, $strings, $languageCode);
+        },
+        'file.update:before' => function (File $file, array $strings, ?string $languageCode = null): void {
+            ContentGuard::update($file, $strings, $languageCode);
+        },
+        // Clear the grant before Kirby decides whether the session is empty.
+        'user.logout:before' => function (User $user, ?Session $session = null): void {
+            Sudo::for($user)->lock('logout');
+            $session?->remove(Sudo::GRANT);
+            $session?->remove(Sudo::PENDING);
+        },
+    ],
+    'translations' => [
+        'en' => require __DIR__ . '/translations/en.php',
+        'de' => require __DIR__ . '/translations/de.php',
+        'fr' => require __DIR__ . '/translations/fr.php',
     ],
 ]);

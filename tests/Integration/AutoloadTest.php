@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests\Integration;
+namespace GrommasDietz\Sudo\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 

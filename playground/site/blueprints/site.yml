@@ -6,7 +6,11 @@ options:
 fields:
   pages:
     type: pagelist
-  demo:
-    type: demo
-    label: Demo field
-    message: Your custom field
+  notes:
+    type: textarea
+    label: Notes
+    buttons: false
+  apikey:
+    type: text
+    label: API key
+    sudo: true

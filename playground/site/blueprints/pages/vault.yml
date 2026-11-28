@@ -1,0 +1,7 @@
+title: Vault
+sudo: true
+
+fields:
+  code:
+    type: text
+    label: Code

@@ -1,0 +1,84 @@
+<template>
+  <k-button
+    :badge="badge"
+    :disabled="busy"
+    :icon="busy ? 'loader' : unlocked ? 'unlock' : 'lock'"
+    :text="unlocked ? $t('grommasdietz.sudo.lock') : $t('grommasdietz.sudo.unlock')"
+    :theme="unlocked ? 'notice' : undefined"
+    :title="title"
+    class="k-sudo-menu-button"
+    @click="toggle"
+  />
+</template>
+
+<script>
+import { duration, sudo } from "../sudo.js";
+
+export default {
+  data() {
+    return { busy: false };
+  },
+
+  computed: {
+    unlocked() {
+      return sudo.unlocked;
+    },
+
+    badge() {
+      if (!this.unlocked) return null;
+
+      const seconds = sudo.remaining;
+      const minutes = Math.floor(seconds / 60);
+      const rest = String(seconds % 60).padStart(2, "0");
+
+      return { text: `${minutes}:${rest}`, theme: "notice" };
+    },
+
+    title() {
+      return this.unlocked
+        ? this.$t("grommasdietz.sudo.menu.unlocked", {
+            duration: duration(sudo.state.timeout),
+          })
+        : this.$t("grommasdietz.sudo.menu.locked");
+    },
+  },
+
+  mounted() {
+    sudo.load();
+
+    // Kirby's button only forwards aria attributes, so the listeners that
+    // prepare a passkey challenge go on the element itself.
+    this.$el?.addEventListener?.("pointerenter", sudo.prepare);
+    this.$el?.addEventListener?.("focus", sudo.prepare);
+  },
+
+  beforeUnmount() {
+    this.$el?.removeEventListener?.("pointerenter", sudo.prepare);
+    this.$el?.removeEventListener?.("focus", sudo.prepare);
+  },
+
+  methods: {
+    async toggle() {
+      if (this.busy) return;
+
+      if (this.unlocked) {
+        await sudo.lock();
+        return;
+      }
+
+      this.busy = true;
+      try {
+        await sudo.unlock();
+      } finally {
+        this.busy = false;
+      }
+    },
+  },
+};
+</script>
+
+<style>
+.k-sudo-menu-button .k-button-badge {
+  font-variant-numeric: tabular-nums;
+}
+</style>

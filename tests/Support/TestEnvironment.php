@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests\Support;
+namespace GrommasDietz\Sudo\Tests\Support;
 
 use Kirby\Cms\App;
 use Kirby\Filesystem\Dir;
@@ -236,7 +236,7 @@ final class TestEnvironment
         $app->impersonate('kirby');
 
         $app->users()->create([
-            'email' => 'admin@kirby-plugin.test',
+            'email' => 'admin@kirby-sudo.test',
             'name' => 'Test Admin',
             'role' => 'admin',
             'password' => 'playwright',

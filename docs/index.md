@@ -1,11 +1,12 @@
 # Documentation
 
-[Create a plugin from the template](../TEMPLATE_SETUP.md) or [set up the playground](contributions/setup.md).
-
 ## Users
 
-- [Usage](./usage/index.md): Plugin-specific usage
-- [Architecture](./usage/architecture.md): Core concept template
+- [Usage](./usage/index.md): What can be protected and how unlocking works
+- [Configuration](./usage/configuration.md): Options, blueprints, credentials and hooks
+- [Plugin integration](./usage/plugins.md): Protect a plugin's areas, routes and views
+- [Security model](./usage/security.md): Guarantees and limits
+- [Architecture](./usage/architecture.md): Guards, grant and Panel store
 
 ## Contributors
 

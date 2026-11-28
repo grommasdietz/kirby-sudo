@@ -1,23 +1,56 @@
-# Boilerplate archive policy
-#
-# While this repository is still the reusable boilerplate, GitHub source archives
-# must contain the initializer, documentation, tests, playground and workflows.
-# tools/cleanup-template.php replaces this file with the runtime-only plugin
-# policy after a new repository has been initialized.
+# GitHub tag archives and Composer exports contain only runtime plugin files.
 
+# Git / GitHub
 .DS_Store export-ignore
+.gitattributes export-ignore
+.github/ export-ignore
+.gitignore export-ignore
 __MACOSX/ export-ignore
+
+# Playground (development-only)
+playground/ export-ignore
+
+# Dev tooling
+.editorconfig export-ignore
+.husky/ export-ignore
+.markdownlint.json export-ignore
+.node-version export-ignore
 .php-cs-fixer.cache export-ignore
+.php-cs-fixer.dist.php export-ignore
 .phpunit.cache/ export-ignore
+.prettierignore export-ignore
+.releaserc export-ignore
+.vscode/ export-ignore
+commitlint.config.cjs export-ignore
+eslint.config.cjs export-ignore
+phpunit.xml.dist export-ignore
+playwright.config.ts export-ignore
+postcss.config.cjs export-ignore
+psalm.xml.dist export-ignore
+
+# Dependency manager metadata (not needed at runtime)
+composer.lock export-ignore
 node_modules/ export-ignore
+package.json export-ignore
+.pnpmfile.cjs export-ignore
+pnpm-lock.yaml export-ignore
+pnpm-workspace.yaml export-ignore
 playwright-report/ export-ignore
 test-results/ export-ignore
+tsconfig.json export-ignore
 vendor/ export-ignore
 kirby/ export-ignore
-playground/.env export-ignore
-playground/accounts/ export-ignore
-playground/cache/ export-ignore
-playground/logs/ export-ignore
-playground/media/ export-ignore
-playground/sessions/ export-ignore
-index.dev.js export-ignore
+
+# Markdown (development only)
+AGENTS.md export-ignore
+CONTRIBUTING.md export-ignore
+SECURITY.md export-ignore
+STYLE_GUIDE.md export-ignore
+
+# Source + tests (runtime artifacts are index.php, compiled index.{js,css}, and PHP in lib/)
+dist/ export-ignore
+docs/ export-ignore
+licenses/ export-ignore
+src/ export-ignore
+tests/ export-ignore
+tools/ export-ignore

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Kirby\Plugin\Tests\Integration;
+namespace GrommasDietz\Sudo\Tests\Integration;
 
-use Kirby\Plugin\Tests\TestCase;
+use GrommasDietz\Sudo\Tests\TestCase;
 
 final class PlaygroundTest extends TestCase
 {
@@ -17,7 +17,7 @@ final class PlaygroundTest extends TestCase
 
     public function testPluginRegistersWithKirby(): void
     {
-        $this->assertNotNull($this->kirby->plugin('grommasdietz/plugin'));
+        $this->assertNotNull($this->kirby->plugin('grommasdietz/sudo'));
     }
 
     public function testHomePageCanBeLoaded(): void
@@ -32,7 +32,7 @@ final class PlaygroundTest extends TestCase
     {
         // Clean up any leftover test users from a prior run
         // (prepareAccounts is non-destructive to support seeded users)
-        foreach (['primary-admin@kirby-plugin.test', 'secondary-admin@kirby-plugin.test'] as $email) {
+        foreach (['primary-admin@kirby-sudo.test', 'secondary-admin@kirby-sudo.test'] as $email) {
             $existing = $this->kirby->user($email);
             $existing?->delete();
         }
@@ -42,14 +42,14 @@ final class PlaygroundTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $seededCount);
 
         $primaryAdmin = $this->kirby->users()->create([
-            'email' => 'primary-admin@kirby-plugin.test',
+            'email' => 'primary-admin@kirby-sudo.test',
             'name' => 'Primary Admin',
             'role' => 'admin',
             'password' => 'test-password',
         ]);
 
         $secondaryAdmin = $this->kirby->users()->create([
-            'email' => 'secondary-admin@kirby-plugin.test',
+            'email' => 'secondary-admin@kirby-sudo.test',
             'name' => 'Secondary Admin',
             'role' => 'admin',
             'password' => 'test-password',
@@ -63,7 +63,7 @@ final class PlaygroundTest extends TestCase
 
         $this->assertCount($seededCount + 1, $this->kirby->users());
         $this->assertNotNull(
-            $this->kirby->user('primary-admin@kirby-plugin.test')
+            $this->kirby->user('primary-admin@kirby-sudo.test')
         );
 
         // Clean up test-created user so it doesn't persist on disk

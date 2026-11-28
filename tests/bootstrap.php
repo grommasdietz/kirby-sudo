@@ -27,3 +27,4 @@ if (!class_exists('Kirby\\Filesystem\\Dir')) {
 
 require_once __DIR__ . '/Support/TestEnvironment.php';
 require_once __DIR__ . '/TestCase.php';
+require_once __DIR__ . '/Support/SudoTestCase.php';
