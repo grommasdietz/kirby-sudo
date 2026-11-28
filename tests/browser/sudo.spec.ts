@@ -185,6 +185,32 @@ test.describe("Sudo mode", () => {
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
   });
 
+  test("follows the end of a strict unlock after signing in without a reload", async ({ page }) => {
+    // Signing in keeps the page, so the menu button of the first view loads
+    // the state. Moving on unmounts it.
+    await login(page);
+    await page.evaluate(() => window.panel.view.open("reports"));
+    const outline = page.locator(".k-sudo-outline-view");
+    await expect(outline).toBeVisible();
+
+    await outline.locator(".k-sudo-locked-button").click();
+    await submitPassword(page);
+    await expect(page.locator(".k-playground-reports-secret")).toHaveText("reports-secret-0815");
+
+    const allowed = () =>
+      page.evaluate(() => window.panel.plugins.thirdParty.sudo.allows("area:reports") as boolean);
+    expect(await allowed()).toBe(true);
+
+    // Leaving the area ends its strict unlock, and the Panel follows.
+    await page.evaluate(() => window.panel.view.open("site"));
+    await expect(page).toHaveURL(/\/panel\/site/);
+    await expect.poll(allowed).toBe(false);
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+  });
+
   test("opens a locked dialog again after unlocking", async ({ page }) => {
     await login(page);
 
