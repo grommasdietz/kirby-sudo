@@ -10,7 +10,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Mit Passkey entsperren',
     'grommasdietz.sudo.menu.locked' => 'Geschützte Inhalte entsperren',
     'grommasdietz.sudo.menu.unlocked' => 'Jetzt sperren. Geschützte Inhalte sperren sich nach {duration} ohne Aktivität.',
-    'grommasdietz.sudo.text' => 'Bestätige, dass du es bist, um geschützte Inhalte für {duration} zu entsperren. Aktivität im Panel hält sie entsperrt.',
+    'grommasdietz.sudo.passkey.dismissed' => 'Wähle erneut „Entsperren“, um eine andere Methode zu verwenden.',
     'grommasdietz.sudo.passkey.text' => 'Dein Browser fragt nach dem Passkey dieses Kontos, zum Beispiel per Fingerabdruck oder Gesicht.',
     'grommasdietz.sudo.passkey.unsupported' => 'Dieser Browser unterstützt keine Passkeys. Wähle eine andere Methode.',
     'grommasdietz.sudo.noMethods' => 'Für dein Konto ist keine Bestätigung eingerichtet. Füge in deinen Kontoeinstellungen einen Passkey, eine Authenticator-App oder ein Passwort hinzu.',

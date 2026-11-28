@@ -468,7 +468,7 @@ test.describe("Sudo mode", () => {
   });
 
   // Runs last: the passkey changes the methods of the account.
-  test("a passkey unlocks right away, without a dialog", async ({ page, context }) => {
+  test("a passkey unlocks directly and its dismissal leaves the view locked", async ({ page, context }) => {
     const cdp = await context.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
     await cdp.send("WebAuthn.addVirtualAuthenticator", {
@@ -506,5 +506,31 @@ test.describe("Sudo mode", () => {
     await expect(page.locator(".k-page-view")).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator(".k-panel-notification")).toContainText("Unlocked for 5 minutes");
+
+    await menuButton(page).click();
+    const lockedView = page.locator(".k-sudo-view");
+    await expect(lockedView.getByRole("heading", { name: "Vault" })).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.credentials, "get", {
+        configurable: true,
+        value: async () => {
+          throw new DOMException("Dismissed", "NotAllowedError");
+        },
+      });
+    });
+
+    const unlock = lockedView.locator(".k-sudo-locked-button");
+    await unlock.click();
+    await expect(page.locator(".k-panel-notification")).toContainText("Choose Unlock again");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(lockedView).toBeVisible();
+    expect((await api(page, "get", "pages/vault")).status).toBe(423);
+
+    await unlock.click();
+    await expect(dialog(page).locator("input[type=password]")).toBeVisible();
+    await expect(dialog(page)).not.toContainText("Activity in the Panel");
+    await submitPassword(page);
+    await expect(page.locator(".k-page-view")).toBeVisible();
   });
 });

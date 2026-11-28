@@ -20,8 +20,9 @@ See [configuration](./configuration.md) for the options and examples.
 Choose **Unlock** in the Panel menu or the current view. A locked area outline has one Unlock button in its header. Its tabs stay available so you can choose where to continue.
 
 1. With a passkey as the first method, the browser asks for it right away, for example with Touch ID.
-2. Otherwise, or when the prompt is dismissed or fails, a dialog asks for the first available method and offers the others.
-3. The Panel reloads what was locked, and the button shows the remaining time.
+2. Dismissing the passkey prompt leaves the view locked. If your account has another verification method, choose **Unlock** again to use it.
+3. When the passkey prompt fails or another method comes first, a dialog offers the available methods.
+4. The Panel reloads what was locked, and the button shows the remaining time.
 
 The methods are the user's own Kirby credentials, in this order by default: passkey, authenticator app, password. Users can only choose methods that they have set up in their account. Failed attempts count against Kirby's login rate limit, but never sign the user out.
 

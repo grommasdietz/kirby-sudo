@@ -10,7 +10,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Déverrouiller avec une clé d’accès',
     'grommasdietz.sudo.menu.locked' => 'Déverrouiller les contenus protégés',
     'grommasdietz.sudo.menu.unlocked' => 'Verrouiller maintenant. Les contenus protégés se verrouillent après {duration} sans activité.',
-    'grommasdietz.sudo.text' => 'Confirmez votre identité pour déverrouiller les contenus protégés pendant {duration}. Votre activité dans le Panel les garde déverrouillés.',
+    'grommasdietz.sudo.passkey.dismissed' => 'Choisissez à nouveau Déverrouiller pour utiliser une autre méthode de vérification.',
     'grommasdietz.sudo.passkey.text' => 'Votre navigateur demande la clé d’accès de ce compte, par exemple avec votre empreinte digitale ou votre visage.',
     'grommasdietz.sudo.passkey.unsupported' => 'Ce navigateur ne prend pas en charge les clés d’accès. Choisissez une autre méthode.',
     'grommasdietz.sudo.noMethods' => 'Aucune méthode de vérification n’est configurée pour votre compte. Ajoutez une clé d’accès, une application d’authentification ou un mot de passe dans les réglages de votre compte.',

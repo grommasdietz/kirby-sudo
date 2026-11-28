@@ -10,7 +10,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Unlock with passkey',
     'grommasdietz.sudo.menu.locked' => 'Unlock protected content',
     'grommasdietz.sudo.menu.unlocked' => 'Lock now. Protected content locks itself after {duration} without activity.',
-    'grommasdietz.sudo.text' => 'Confirm it is you to unlock protected content for {duration}. Activity in the Panel keeps it unlocked.',
+    'grommasdietz.sudo.passkey.dismissed' => 'Choose Unlock again to use another verification method.',
     'grommasdietz.sudo.passkey.text' => 'Your browser asks for the passkey of this account, for example with your fingerprint or face.',
     'grommasdietz.sudo.passkey.unsupported' => 'This browser does not support passkeys. Choose another method.',
     'grommasdietz.sudo.noMethods' => 'Your account has no way to confirm it is you. Add a passkey, an authenticator app or a password in your account settings.',

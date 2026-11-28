@@ -43,6 +43,7 @@ let lastTouch = 0;
 let listening = false;
 let loading = null;
 let prepared = null;
+let dismissedPasskeyPath = null;
 let ticker = null;
 let touching = null;
 
@@ -491,7 +492,7 @@ function settle(result) {
 }
 
 function errorMessage(error) {
-  if (!error || passkeyCancelled(error)) return null;
+  if (!error) return null;
   if (error.name === "SecurityError") {
     return panel().t("error.login.webauthn.security");
   }
@@ -501,8 +502,8 @@ function errorMessage(error) {
 
 /**
  * Enters sudo mode. With a passkey as the first method, the browser prompt
- * opens right away. A dialog follows when that is not possible, fails or is
- * dismissed, and for all other methods.
+ * opens right away. Dismissing it leaves the view locked. A second unlock
+ * on the same path uses another method when the account has one.
  *
  * The verification is for a Panel path, by default the current view, and
  * also unlocks the strict scopes of that path. In sudo mode, it returns
@@ -512,14 +513,33 @@ function errorMessage(error) {
 async function unlock({ path = viewPath(), force = false, retry } = {}) {
   await load();
 
+  const offerAlternative = dismissedPasskeyPath === path;
+  dismissedPasskeyPath = null;
   if (sudo.unlocked && !force) return true;
 
-  if (usable()[0] === "webauthn") {
+  const [first, alternative] = usable();
+  if (first === "webauthn") {
+    if (offerAlternative && alternative) {
+      return openDialog({ method: alternative, prompt: false, path, retry });
+    }
+
     try {
       if (await passkey(path)) return true;
     } catch (error) {
+      if (passkeyCancelled(error)) {
+        if (alternative) {
+          dismissedPasskeyPath = path;
+          const app = panel();
+          app.notification.info({
+            context: "view",
+            message: app.t("grommasdietz.sudo.passkey.dismissed"),
+          });
+        }
+        return false;
+      }
+
       return openDialog({
-        method: "webauthn",
+        method: alternative ?? "webauthn",
         prompt: false,
         error: errorMessage(error),
         path,

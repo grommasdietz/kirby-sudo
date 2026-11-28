@@ -11,10 +11,6 @@
     @close="cancel"
     @submit="submit"
   >
-    <k-text class="k-sudo-dialog-text">
-      {{ $t("grommasdietz.sudo.text", { duration: timeout }) }}
-    </k-text>
-
     <k-text v-if="strict" class="k-sudo-dialog-hint">
       {{ $t("grommasdietz.sudo.view.strict") }}
     </k-text>
@@ -65,7 +61,7 @@
 </template>
 
 <script>
-import { duration, retryPath, settled, sudo } from "../sudo.js";
+import { retryPath, settled, sudo } from "../sudo.js";
 import {
   passkeyCancelled,
   passkeysSupported,
@@ -124,10 +120,6 @@ export default {
 
     alternatives() {
       return this.usable.filter((option) => option !== this.current);
-    },
-
-    timeout() {
-      return duration(sudo.state.timeout);
     },
 
     // The strict scopes of this path are unlocked with the verification.
