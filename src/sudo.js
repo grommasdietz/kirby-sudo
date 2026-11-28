@@ -6,7 +6,7 @@
 // shares it with other tabs of the browser and reloads what depends on it
 // when it starts or ends.
 
-import { reactive, watch } from "vue";
+import { effectScope, reactive, watch } from "vue";
 import {
   passkeyCancelled,
   passkeysSupported,
@@ -292,14 +292,22 @@ function activity() {
  * The server ends a strict scope when a view request enters or leaves it.
  * While the session holds one, a new view asks for the current state, so
  * that `allows()` follows.
+ *
+ * The first `load()` may come from a component, such as the menu button
+ * after signing in. A watcher created there would stop when that component
+ * unmounts, so it gets a scope of its own.
  */
 function follow() {
-  watch(
-    () => panel()?.view?.path,
-    (path, previous) => {
-      if (path !== previous && state.scopes.length > 0) load({ force: true });
-    },
-  );
+  effectScope(true).run(() => {
+    watch(
+      () => panel()?.view?.path,
+      (path, previous) => {
+        if (path !== previous && state.scopes.length > 0) {
+          load({ force: true });
+        }
+      },
+    );
+  });
 }
 
 function listen() {
