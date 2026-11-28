@@ -2,7 +2,7 @@
   <k-panel-inside class="k-sudo-outline-view">
     <k-header>
       {{ title ?? $t("grommasdietz.sudo.view.title") }}
-      <template #buttons>
+      <template v-if="showUnlock" #buttons>
         <k-sudo-view-button size="sm" variant="filled" />
       </template>
     </k-header>
@@ -21,6 +21,7 @@ export default {
 
   props: {
     sections: { type: Array, default: () => [] },
+    showUnlock: Boolean,
     strict: Boolean,
     tab: String,
     tabs: { type: Array, default: () => [] },

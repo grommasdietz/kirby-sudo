@@ -6,7 +6,7 @@ Sudo mode protects a signed-in Panel session against someone who uses it without
 
 - **The server decides.** A locked session never receives protected views, model content or protected field values from the Panel, and the API answers `423`. The Panel only mirrors the server state.
 - **Kirby's own credentials.** Unlocking uses the user's passkey, authenticator code, password or another enabled Kirby challenge, with Kirby's verification code.
-- **Relocking an open view.** Choosing Lock immediately hides the current protected server-rendered view. Other tabs replace their protected views when they receive the confirmed lock. The server supplies the locked fields or area outline at the same location.
+- **Relocking an open view.** Choosing Lock immediately removes the protected values from the current server-rendered view. Other tabs do the same when they receive the confirmed lock. Areas can keep their layout using props that contain only labels, layout and navigation. The server supplies the locked view at the same location.
 - **Bound to the session and user.** The grant lives in the session, belongs to the user who unlocked and ends after the timeout, on lock or on logout. When a tab's countdown expires, the server checks whether another tab extended the grant. Another user in the same browser starts locked.
 - **Single use.** A passkey challenge works once, and a completed verification cannot be replayed.
 - **Rate limited.** Failed attempts count against Kirby's login rate limit for the user's email address. Each sent email code counts as well. Users are never signed out by a failed attempt, as the API never answers `401`.

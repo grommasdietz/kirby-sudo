@@ -21,7 +21,11 @@ export default {
 
   computed: {
     unlocked() {
-      return sudo.unlocked;
+      return sudo.unlocked && !this.viewLocked;
+    },
+
+    viewLocked() {
+      return this.$panel.view?.props?.sudoLocked === true;
     },
 
     badge() {
@@ -48,23 +52,28 @@ export default {
 
     // Kirby's button only forwards aria attributes, so the listeners that
     // prepare a passkey challenge go on the element itself.
-    this.$el?.addEventListener?.("pointerenter", sudo.prepare);
-    this.$el?.addEventListener?.("focus", sudo.prepare);
+    this.$el?.addEventListener?.("pointerenter", this.prepare);
+    this.$el?.addEventListener?.("focus", this.prepare);
   },
 
   beforeUnmount() {
-    this.$el?.removeEventListener?.("pointerenter", sudo.prepare);
-    this.$el?.removeEventListener?.("focus", sudo.prepare);
+    this.$el?.removeEventListener?.("pointerenter", this.prepare);
+    this.$el?.removeEventListener?.("focus", this.prepare);
   },
 
   methods: {
+    prepare() {
+      sudo.prepare({ force: this.viewLocked });
+    },
+
     async toggle() {
       if (this.busy) return;
 
       this.busy = true;
       try {
+        if (!sudo.ready) await sudo.load();
         if (this.unlocked) await sudo.lock();
-        else await sudo.unlock();
+        else await sudo.unlock({ force: this.viewLocked });
       } finally {
         this.busy = false;
       }

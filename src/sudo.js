@@ -149,12 +149,15 @@ function conceal() {
     }
   }
 
-  if (protectedView && view.component !== "k-sudo-view") {
+  if (protectedView && !view.props.sudoLocked && view.component !== "k-sudo-view") {
+    const layout = view.props.sudoLayout;
     view.set({
-      component: "k-sudo-view",
+      component: layout ? "k-sudo-area-layout" : "k-sudo-view",
       path: view.path,
       query: view.query,
-      props: { sudo: true },
+      props: layout
+        ? { sudo: true, sudoLocked: true, view: view.component, layout }
+        : { sudo: true },
     });
   }
 

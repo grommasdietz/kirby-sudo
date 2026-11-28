@@ -156,15 +156,14 @@ final class Sudo
 
     /**
      * The view that a plugin in `values` mode returns while its area is
-     * locked: the area's title, tabs and section labels with one header action,
-     * but none of its values. Its own view never loads, so it cannot leak
-     * them, and the Panel reloads the real view once the user unlocked.
+     * locked: the area's title, tabs and section labels. The Panel menu
+     * unlocks the view and the plugin can also opt into a header action.
      *
      * @param list<array<string, mixed>> $tabs Kirby tabs, such as `['name' => 'clients', 'label' => 'Clients', 'link' => 'office/clients']`
      * @param list<string|array{label: string, text?: string}> $sections Labels of the active tab's sections
      * @return array{component: string, title: string, props: array<string, mixed>}
      */
-    public static function outline(string $title, array $tabs = [], ?string $tab = null, array $sections = []): array
+    public static function outline(string $title, array $tabs = [], ?string $tab = null, array $sections = [], bool $showUnlock = false): array
     {
         $normalized = [];
 
@@ -190,6 +189,8 @@ final class Sudo
                 // In sudo mode, only a strict unlock of the area is missing.
                 'strict' => self::current()?->unlocked() === true,
                 'sudo' => true,
+                'sudoLocked' => true,
+                'showUnlock' => $showUnlock,
             ],
         ];
     }

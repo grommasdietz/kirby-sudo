@@ -17,7 +17,7 @@ See [configuration](./configuration.md) for the options and examples.
 
 ## Unlocking
 
-Choose **Unlock** in the Panel menu or the current view. A locked area outline has one Unlock button in its header. Its tabs stay available so you can choose where to continue.
+Open the tab you need and choose **Unlock** in the Panel menu. Protected areas can keep their tables, lists and statistics visible with empty values. A page can also include its own Unlock button, and some areas such as Banking provide a local button.
 
 1. With a passkey as the first method, the browser asks for it right away, for example with Touch ID.
 2. Dismissing the passkey prompt leaves the view locked. If your account has another verification method, choose **Unlock** again to use it.
