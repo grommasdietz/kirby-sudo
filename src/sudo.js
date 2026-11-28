@@ -6,7 +6,7 @@
 // shares it with other tabs of the browser and reloads what depends on it
 // when it starts or ends.
 
-import { reactive } from "vue";
+import { reactive, watch } from "vue";
 import {
   passkeyCancelled,
   passkeysSupported,
@@ -18,6 +18,8 @@ const ACTIVITY = ["pointerdown", "keydown", "wheel", "touchstart"];
 // Activity that has not reached the server yet is sent this long before
 // the server grant would end.
 const FLUSH_BEFORE = 10_000;
+// Components of Kirby Sudo itself, which stay open when sudo mode ends.
+const OWN = ["k-sudo-dialog", "k-sudo-drawer"];
 // A passkey challenge that is prepared on hover or focus stays usable this long.
 const PREPARED_FOR = 60_000;
 
@@ -31,6 +33,8 @@ export const state = reactive({
   timeout: 300,
   methods: [],
   menu: true,
+  // Strict scopes that the session holds, such as `area:banking`.
+  scopes: [],
 });
 
 let channel = null;
@@ -81,6 +85,24 @@ async function post(path, body = {}) {
   return panel().api.post(path, body);
 }
 
+/** The Panel path of the current view, which an unlock is for by default. */
+function viewPath() {
+  return panel()?.view?.path ?? "";
+}
+
+/** The Panel path that a locked dialog or drawer opens again. */
+export function retryPath(retry) {
+  if (typeof retry?.dialog === "string") return `dialogs/${retry.dialog}`;
+  if (typeof retry?.drawer === "string") return `drawers/${retry.drawer}`;
+  return null;
+}
+
+function scopesOf(value) {
+  return Array.isArray(value)
+    ? value.filter((scope) => typeof scope === "string")
+    : [];
+}
+
 function broadcast() {
   try {
     channel?.postMessage({
@@ -88,6 +110,7 @@ function broadcast() {
       timeout: state.timeout,
       methods: [...state.methods],
       menu: state.menu,
+      scopes: [...state.scopes],
     });
   } catch {
     // Other tabs catch up with their next request.
@@ -107,29 +130,41 @@ let refreshing = Promise.resolve();
 
 /**
  * Reloads what depends on sudo mode: the current view when it carries the
- * `sudo` prop, and on lock any dialog or drawer that does.
+ * `sudo` prop. On lock, it also closes a dialog or drawer that carries it,
+ * or that is open above such a view and may show its protected values.
  */
 function refresh(unlocked, { local }) {
   const app = panel();
+  const protectedView = app?.view?.props?.sudo === true;
   let affected = false;
 
   if (unlocked === false) {
     for (const key of ["drawer", "dialog"]) {
       const modal = app?.[key];
-      if (modal?.isOpen && modal.props?.sudo === true) {
+      if (
+        modal?.isOpen &&
+        !OWN.includes(modal.component) &&
+        (modal.props?.sudo === true || protectedView)
+      ) {
         modal.close(true);
         affected = true;
       }
     }
   }
 
+  // A view in `values` mode hides its values itself and is not reloaded.
   if (app?.view?.props?.sudo === true) {
     refreshing = Promise.resolve(app.view.reload()).catch(() => {});
     affected = true;
+  } else if (app?.view?.props?.sudo === "values") {
+    affected = true;
   }
 
+  // The view shows the notice, as the unlock dialog that triggered it closes
+  // right away and would take a notice in its own context with it.
   if (local && unlocked) {
     app?.notification?.success({
+      context: "view",
       icon: "unlock",
       message: app.t("grommasdietz.sudo.notification.unlocked", {
         duration: duration(state.timeout),
@@ -137,6 +172,7 @@ function refresh(unlocked, { local }) {
     });
   } else if (local && affected) {
     app?.notification?.info({
+      context: "view",
       icon: "lock",
       message: app.t("grommasdietz.sudo.notification.timeout"),
     });
@@ -147,17 +183,28 @@ function refresh(unlocked, { local }) {
 // as time runs out, so changes are detected against this instead.
 let shown = false;
 
-function update(next, { local = true, share = true } = {}) {
+/**
+ * `unlocked` marks the answer to a verification or to an unlock button. The
+ * view reloads then, even when sudo mode was on already: the verification
+ * may have added a strict scope that this tab still listed from before.
+ */
+function update(next, { local = true, share = true, unlocked = false } = {}) {
   // The first state matches what the server already rendered.
   const known = state.ready;
   const was = shown;
+  const held = state.scopes;
 
   Object.assign(state, next, { now: Date.now() });
   shown = sudo.unlocked;
   schedule();
 
+  // A strict unlock in sudo mode changes what the view may show as well.
+  const added = shown && state.scopes.some((scope) => !held.includes(scope));
+
   if (share) broadcast();
-  if (known && was !== shown) refresh(shown, { local });
+  if (known && (was !== shown || added || (unlocked && shown))) {
+    refresh(shown, { local });
+  }
 }
 
 /** Applies the state the server reported for this session. */
@@ -179,6 +226,7 @@ function apply(server, options = {}) {
         ? server.methods.filter((method) => typeof method === "string")
         : state.methods,
       menu: server.menu !== false,
+      scopes: server.unlocked === true ? scopesOf(server.scopes) : [],
     },
     options,
   );
@@ -198,7 +246,7 @@ function touch(force = false) {
   touching = post("sudo/touch")
     .then((data) => apply(data))
     .catch((error) => {
-      if (locked(error)) update({ expiresAt: 0, activityAt: 0 });
+      if (locked(error)) update({ expiresAt: 0, activityAt: 0, scopes: [] });
     })
     .finally(() => {
       touching = null;
@@ -213,7 +261,7 @@ function expire() {
     .catch(() => {})
     .finally(() => {
       expiring = null;
-      update({ expiresAt: 0, activityAt: 0 });
+      update({ expiresAt: 0, activityAt: 0, scopes: [] });
     });
 }
 
@@ -234,13 +282,30 @@ function activity() {
   const now = Date.now();
   if (now - state.activityAt < 1000) return;
 
+  // The countdown starts again from now, not from the last tick.
+  state.now = now;
   state.activityAt = now;
   touch();
+}
+
+/**
+ * The server ends a strict scope when a view request enters or leaves it.
+ * While the session holds one, a new view asks for the current state, so
+ * that `allows()` follows.
+ */
+function follow() {
+  watch(
+    () => panel()?.view?.path,
+    (path, previous) => {
+      if (path !== previous && state.scopes.length > 0) load({ force: true });
+    },
+  );
 }
 
 function listen() {
   if (listening || typeof window === "undefined") return;
   listening = true;
+  follow();
 
   ACTIVITY.forEach((event) =>
     window.addEventListener(event, activity, { passive: true, capture: true }),
@@ -258,6 +323,7 @@ function listen() {
           timeout: Math.max(1, Number(data.timeout) || state.timeout),
           methods: Array.isArray(data.methods) ? data.methods : state.methods,
           menu: data.menu !== false,
+          scopes: scopesOf(data.scopes),
         },
         { local: false, share: false },
       );
@@ -285,13 +351,16 @@ function load({ force = false } = {}) {
 }
 
 /**
- * Starts a verification. A passkey challenge that was prepared on hover or
- * focus is used once, so the browser prompt follows the click right away.
+ * Starts a verification for a Panel path. A passkey challenge that was
+ * prepared on hover or focus for the same path is used once, so the browser
+ * prompt follows the click right away. The answer has no `challenge` when
+ * the session needs no verification for the path, for example because
+ * another tab unlocked meanwhile.
  */
-function challenge(method) {
+function challenge(method, path = viewPath()) {
   if (
     method === "webauthn" &&
-    prepared &&
+    prepared?.path === path &&
     Date.now() - prepared.at < PREPARED_FOR
   ) {
     const { promise } = prepared;
@@ -301,32 +370,44 @@ function challenge(method) {
 
   // A new challenge replaces the prepared one on the server.
   prepared = null;
-  return post("sudo/challenge", { method });
+  return post("sudo/challenge", { method, path });
 }
 
-/** Prepares a passkey challenge before the user clicks an unlock button. */
-function prepare() {
-  if (!state.ready || sudo.unlocked || usable()[0] !== "webauthn") return;
-  if (prepared && Date.now() - prepared.at < PREPARED_FOR) return;
+/** Whether a challenge answer says that no verification is needed. */
+export function settled(data) {
+  return !data?.challenge && data?.state?.unlocked === true;
+}
 
-  const promise = post("sudo/challenge", { method: "webauthn" });
-  prepared = { at: Date.now(), promise };
+/**
+ * Prepares a passkey challenge before the user clicks an unlock button.
+ * `force` prepares it in sudo mode too, for a strict unlock.
+ */
+function prepare({ path = viewPath(), force = false } = {}) {
+  if (!state.ready || usable()[0] !== "webauthn") return;
+  if (sudo.unlocked && !force) return;
+  if (prepared?.path === path && Date.now() - prepared.at < PREPARED_FOR) {
+    return;
+  }
+
+  const promise = post("sudo/challenge", { method: "webauthn", path });
+  prepared = { at: Date.now(), path, promise };
   promise.catch(() => {
     if (prepared?.promise === promise) prepared = null;
   });
 }
 
-async function passkey() {
-  const data = await challenge("webauthn");
+async function passkey(path) {
+  const data = await challenge("webauthn", path);
 
-  // Another tab of this session unlocked meanwhile.
-  if (data?.state?.unlocked === true) {
-    apply(data.state);
+  if (settled(data)) {
+    apply(data.state, { unlocked: true });
     return true;
   }
 
   const input = await requestPasskeyAssertion(data?.challenge?.publicKey);
-  apply(await post("sudo/unlock", { method: "webauthn", input }));
+  apply(await post("sudo/unlock", { method: "webauthn", input, path }), {
+    unlocked: true,
+  });
 
   return sudo.unlocked;
 }
@@ -359,25 +440,32 @@ function errorMessage(error) {
  * Enters sudo mode. With a passkey as the first method, the browser prompt
  * opens right away. A dialog follows when that is not possible, fails or is
  * dismissed, and for all other methods.
+ *
+ * The verification is for a Panel path, by default the current view, and
+ * also unlocks the strict scopes of that path. In sudo mode, it returns
+ * right away unless `force` asks the server whether a strict unlock is
+ * missing, as a locked placeholder does.
  */
-async function unlock() {
+async function unlock({ path = viewPath(), force = false, retry } = {}) {
   await load();
 
-  if (sudo.unlocked) return true;
+  if (sudo.unlocked && !force) return true;
 
   if (usable()[0] === "webauthn") {
     try {
-      if (await passkey()) return true;
+      if (await passkey(path)) return true;
     } catch (error) {
       return openDialog({
         method: "webauthn",
         prompt: false,
         error: errorMessage(error),
+        path,
+        retry,
       });
     }
   }
 
-  return openDialog();
+  return openDialog({ path, retry });
 }
 
 /**
@@ -388,7 +476,7 @@ async function lock() {
   try {
     apply(await post("sudo/lock"), { local: false });
   } catch {
-    update({ expiresAt: 0, activityAt: 0 }, { local: false });
+    update({ expiresAt: 0, activityAt: 0, scopes: [] }, { local: false });
   }
 }
 
@@ -406,12 +494,21 @@ export const sudo = {
 
   /** Seconds until sudo mode ends without activity. */
   get remaining() {
-    return Math.max(0, Math.ceil((deadline() - state.now) / 1000));
+    const seconds = Math.ceil((deadline() - state.now) / 1000);
+    return Math.min(state.timeout, Math.max(0, seconds));
   },
 
   /** Verification methods this user can complete in this browser. */
   get methods() {
     return usable();
+  },
+
+  /**
+   * Whether the session is in sudo mode and holds the strict scope, such
+   * as `area:banking`. Without a scope, whether it is in sudo mode.
+   */
+  allows(scope) {
+    return this.unlocked && (!scope || state.scopes.includes(scope));
   },
 
   apply,

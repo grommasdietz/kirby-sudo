@@ -7,6 +7,7 @@ namespace GrommasDietz\Sudo\Guard;
 use Closure;
 use GrommasDietz\Sudo\Exception\SudoRequiredException;
 use GrommasDietz\Sudo\Protection;
+use GrommasDietz\Sudo\Scope;
 use GrommasDietz\Sudo\Sudo;
 use Kirby\Cms\App;
 use Kirby\Http\Route;
@@ -22,17 +23,14 @@ use Kirby\Toolkit\I18n;
  * or dropdown instead, and a view with protected fields loses their values.
  * Responses that depend on sudo mode carry a `sudo` prop, so the Panel can
  * reload them when sudo mode starts or ends.
+ *
+ * In `values` mode, an area's views stay open for its plugin to hide its
+ * values, and the area's other routes are guarded like in `area` mode.
+ * Strict areas, models and fields also need their own unlock, which ends
+ * when a view request enters or leaves them.
  */
 final class PanelGuard
 {
-    /** @var array<string, string> */
-    private const array PREFIXES = [
-        'dialog' => 'dialogs/',
-        'drawer' => 'drawers/',
-        'dropdown' => 'dropdowns/',
-        'search' => 'search/',
-    ];
-
     public static function route(Route $route, ?string $path, string $method): Route
     {
         $attributes = $route->attributes();
@@ -52,11 +50,26 @@ final class PanelGuard
         $kirby = App::instance();
         $protection = Protection::for($kirby);
         $full = trim((string) $path, '/');
-        $relative = self::relative($full, $type);
+        $relative = Protection::relative($full, $type);
         $target = Protection::target($relative);
+        $view = $type === 'view' && strtoupper($method) === 'GET';
+
+        if ($view) {
+            self::navigate($sudo, $protection, $kirby, $area, $target);
+        }
+
+        $mode = $protection->mode($area);
+        // In `values` mode, only the area's views stay open for its plugin.
+        $byArea = $mode === Protection::AREA || ($mode === Protection::VALUES && $type !== 'view');
         // Areas and credential routes are protected by their path alone.
-        $byPath = $protection->area($area) || $protection->credentials($relative);
+        $byPath = $byArea || $protection->credentials($relative);
         $protected = $byPath || $protection->protects($target);
+
+        $required = $protection->required($target);
+
+        if ($byArea && $protection->strict($area)) {
+            $required[] = Scope::area((string) $area);
+        }
 
         $fields = [];
 
@@ -68,19 +81,21 @@ final class PanelGuard
             return $route;
         }
 
-        if ($sudo->unlocked()) {
-            if ($protected) {
-                $sudo->touch();
-            }
+        if ($protected && $sudo->allows($required)) {
+            $sudo->touch();
 
             return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original()));
         }
 
-        if ($fields !== []) {
+        if ($protected === false) {
+            $locked = self::lockedFields($sudo, $protection, $target, $fields);
+
             return self::replace(
                 $route,
                 $full,
-                static fn (Closure $original): mixed => self::mark(self::redact($original(), $fields)),
+                static fn (Closure $original): mixed => self::mark(
+                    $locked === [] ? $original() : self::redact($original(), $locked, $sudo->unlocked()),
+                ),
             );
         }
 
@@ -95,8 +110,62 @@ final class PanelGuard
                 // An area view may load remote data and is not called.
                 original: $byPath ? null : $original,
                 area: $area,
+                full: $full,
+                // In sudo mode, only a strict unlock is missing.
+                strict: $sudo->unlocked(),
             ),
         );
+    }
+
+    /**
+     * A view request that enters or leaves a strict scope ends its unlock.
+     *
+     * The Panel sends the view of the tab that asks with every request. A
+     * scope that this view and the requested one both belong to, such as
+     * two views of a strict area or a reload, stays unlocked. A scope that
+     * neither belongs to was unlocked in another tab and stays as well. A
+     * reload of the browser, a new tab or a bookmark has no such view, so
+     * it enters the scope again.
+     *
+     * @param array{model: \Kirby\Cms\ModelWithContent, rest: string, field: string|null}|null $target
+     */
+    private static function navigate(Sudo $sudo, Protection $protection, App $kirby, ?string $area, ?array $target): void
+    {
+        $held = $sudo->scopes();
+
+        if ($held === []) {
+            return;
+        }
+
+        $to = $protection->scopes($area, $target);
+        $from = $protection->pathScopes($kirby->panel()->referrer());
+        $ended = array_values(array_filter(
+            $held,
+            static fn (string $scope): bool => in_array($scope, $from, true) !== in_array($scope, $to, true),
+        ));
+
+        if ($ended !== []) {
+            $sudo->forget($ended);
+        }
+    }
+
+    /**
+     * Fields of a model view that stay locked: all protected fields without
+     * sudo mode, otherwise the strict fields until their model is unlocked.
+     *
+     * @param array{model: \Kirby\Cms\ModelWithContent, rest: string, field: string|null}|null $target
+     * @param list<string> $fields
+     * @return list<string>
+     */
+    private static function lockedFields(Sudo $sudo, Protection $protection, ?array $target, array $fields): array
+    {
+        if ($sudo->unlocked() === false || $target === null) {
+            return $fields;
+        }
+
+        $model = $target['model'];
+
+        return $sudo->allows([Scope::model($model)]) ? [] : $protection->strictFields($model);
     }
 
     /**
@@ -124,17 +193,6 @@ final class PanelGuard
         return $replacement;
     }
 
-    private static function relative(string $path, string $type): string
-    {
-        $prefix = self::PREFIXES[$type] ?? null;
-
-        if ($prefix !== null && str_starts_with($path, $prefix)) {
-            return substr($path, strlen($prefix));
-        }
-
-        return $path;
-    }
-
     /** Marks a response whose content depends on sudo mode. */
     private static function mark(mixed $result): mixed
     {
@@ -159,8 +217,9 @@ final class PanelGuard
      * placeholder in place of each protected field.
      *
      * @param list<string> $fields
+     * @param bool $strict Whether the session is in sudo mode and only a strict unlock is missing.
      */
-    public static function redact(mixed $result, array $fields): mixed
+    public static function redact(mixed $result, array $fields, bool $strict = false): mixed
     {
         if ($result instanceof Component === false) {
             return $result;
@@ -175,7 +234,7 @@ final class PanelGuard
         }
 
         if (is_array($attrs['tab'] ?? null)) {
-            $attrs['tab'] = self::lockFields($attrs['tab'], $fields);
+            $attrs['tab'] = self::lockFields($attrs['tab'], $fields, $strict);
         }
 
         $result->attrs = $attrs;
@@ -207,7 +266,7 @@ final class PanelGuard
      * @param list<string> $fields
      * @return array<array-key, mixed>
      */
-    private static function lockFields(array $tab, array $fields): array
+    private static function lockFields(array $tab, array $fields, bool $strict): array
     {
         if (is_array($tab['columns'] ?? null) === false) {
             return $tab;
@@ -220,7 +279,7 @@ final class PanelGuard
 
             foreach ($column['fields'] as $name => $props) {
                 if (in_array(strtolower((string) $name), $fields, true) && is_array($props)) {
-                    $tab['columns'][$index]['fields'][$name] = self::placeholder((string) $name, $props);
+                    $tab['columns'][$index]['fields'][$name] = self::placeholder((string) $name, $props, $strict);
                 }
             }
         }
@@ -235,7 +294,7 @@ final class PanelGuard
      * @param array<array-key, mixed> $props
      * @return array<string, mixed>
      */
-    private static function placeholder(string $name, array $props): array
+    private static function placeholder(string $name, array $props, bool $strict): array
     {
         return array_filter([
             'name' => $name,
@@ -245,6 +304,7 @@ final class PanelGuard
             'when' => $props['when'] ?? null,
             'hidden' => ($props['hidden'] ?? false) === true,
             'saveable' => false,
+            'strict' => $strict ?: null,
             'sudo' => true,
         ], static fn (mixed $value): bool => $value !== null);
     }
@@ -256,9 +316,11 @@ final class PanelGuard
         string $path,
         ?Closure $original,
         ?string $area,
+        string $full,
+        bool $strict,
     ): mixed {
         if ($type === 'view') {
-            return self::lockedView($original, $area);
+            return self::lockedView($original, $area, $strict);
         }
 
         // A submission would lose its input in a new dialog. Kirby shows the
@@ -270,14 +332,16 @@ final class PanelGuard
         return match ($type) {
             'dialog' => [
                 'component' => 'k-sudo-dialog',
-                'props' => ['retry' => ['dialog' => self::url($path)]],
+                'props' => array_filter(['retry' => ['dialog' => self::url($path)], 'strict' => $strict ?: null]),
             ],
             'drawer' => [
                 'component' => 'k-sudo-drawer',
-                'props' => ['retry' => ['drawer' => self::url($path)]],
+                'props' => array_filter(['retry' => ['drawer' => self::url($path)], 'strict' => $strict ?: null]),
             ],
+            // The unlock dialog verifies for the dropdown's path, which
+            // matters when the dropdown belongs to a strict scope.
             'dropdown' => [[
-                'dialog' => 'sudo',
+                'dialog' => 'sudo?' . http_build_query(['path' => $full]),
                 'icon' => 'lock',
                 'text' => I18n::translate('grommasdietz.sudo.unlock', 'Unlock'),
             ]],
@@ -287,7 +351,7 @@ final class PanelGuard
     }
 
     /** @param (Closure(): mixed)|null $original */
-    private static function lockedView(?Closure $original, ?string $area): View
+    private static function lockedView(?Closure $original, ?string $area, bool $strict): View
     {
         $view = $original !== null ? $original() : null;
 
@@ -297,6 +361,7 @@ final class PanelGuard
                 breadcrumb: $view->breadcrumb,
                 search: $view->search,
                 title: $view->title,
+                strict: $strict,
                 sudo: true,
             );
         }
@@ -306,6 +371,7 @@ final class PanelGuard
         return new View(
             component: 'k-sudo-view',
             title: $label,
+            strict: $strict,
             sudo: true,
         );
     }

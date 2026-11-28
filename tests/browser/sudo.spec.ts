@@ -11,7 +11,8 @@ import {
 } from "./sudo";
 
 // The playground protects the `system` area by config, the `vault` page by
-// blueprint, the `apikey` site field and the `iban` user field by field.
+// blueprint, the `apikey` site field and the `iban` user field by field. The
+// `balance` field of the `ledger` page needs a strict unlock.
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => seed());
@@ -68,6 +69,8 @@ test.describe("Sudo mode", () => {
 
     await submitPassword(page);
     await expect(dialog(page)).toBeHidden();
+    // The notice outlives the dialog that unlocked.
+    await expect(page.locator(".k-panel-notification")).toContainText("5 minutes");
     await expect(page.locator(".k-page-view")).toBeVisible();
     await expect(page.locator(".k-field-name-code input")).toHaveValue("vault-code-0815");
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText("5:00");
@@ -95,6 +98,91 @@ test.describe("Sudo mode", () => {
 
     await menuButton(page).click();
     await expect(page.locator(".k-sudo-field")).toHaveCount(1);
+  });
+
+  test("a strict field asks again on every visit", async ({ page }) => {
+    await login(page);
+    await page.goto("/panel/pages/ledger");
+
+    const balance = page.locator(".k-field-name-balance input");
+    const field = page.locator(".k-sudo-field");
+    const button = page.locator(".k-sudo-view-button");
+
+    await expect(field).toContainText("Balance");
+    await expect(button).toBeVisible();
+    await expect(page.locator(".k-field-name-notes input")).toHaveValue("Public ledger notes");
+    expect(await page.content()).not.toContain("ledger-balance-4711");
+
+    // Unlocking from the menu also unlocks the view it is on.
+    await unlockWithPassword(page);
+    await expect(balance).toHaveValue("ledger-balance-4711");
+    await expect(button).toHaveCount(0);
+
+    // The Panel's own reload stays inside the page.
+    await page.evaluate(() => window.panel.view.reload());
+    await expect(balance).toHaveValue("ledger-balance-4711");
+
+    // Leaving and coming back asks again, while sudo mode goes on.
+    await page.evaluate(() => window.panel.view.open("pages/about"));
+    await expect(page).toHaveURL(/\/panel\/pages\/about/);
+    await page.goBack();
+    await expect(field).toContainText("Confirm again");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    const latest = await page.evaluate(
+      () => window.panel.view.props.versions.latest,
+    );
+    expect(latest.balance).toBeUndefined();
+
+    await button.click();
+    await submitPassword(page);
+    await expect(balance).toHaveValue("ledger-balance-4711");
+
+    // A reload of the browser enters the page again.
+    await page.reload();
+    await expect(field).toContainText("Confirm again");
+
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+  });
+
+  test("a strict plugin area shows its outline until it is unlocked again", async ({ page }) => {
+    await login(page);
+    await unlockWithPassword(page);
+
+    // Sudo mode is on, but the strict area asks again and shows its outline only.
+    await page.goto("/panel/reports");
+    const outline = page.locator(".k-sudo-outline-view");
+    await expect(outline).toBeVisible();
+    await expect(outline.locator(".k-tabs")).toContainText("Costs");
+    await expect(outline.locator(".k-sudo-section")).toContainText("Revenue by month");
+    await expect(outline).toContainText("Confirm again");
+    expect(await page.content()).not.toContain("reports-secret-0815");
+
+    // Users find their way first: the tabs stay links.
+    await outline.locator(".k-tabs").getByText("Costs").click();
+    await expect(page).toHaveURL(/\/panel\/reports\/costs/);
+    await expect(outline.locator(".k-sudo-section")).toContainText("Costs by month");
+
+    await outline.locator(".k-sudo-locked-button").click();
+    await submitPassword(page);
+    const secret = page.locator(".k-playground-reports-secret");
+    await expect(secret).toHaveText("reports-secret-0815");
+
+    // Moving inside the area keeps the strict unlock.
+    await page.locator(".k-tabs").getByText("Revenue").click();
+    await expect(page).toHaveURL(/\/panel\/reports$/);
+    await expect(secret).toHaveText("reports-secret-0815");
+
+    // Leaving and coming back asks again.
+    await page.evaluate(() => window.panel.view.open("site"));
+    await expect(page).toHaveURL(/\/panel\/site/);
+    await page.goBack();
+    await expect(outline).toBeVisible();
+    await expect(secret).toHaveCount(0);
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
   });
 
   test("opens a locked dialog again after unlocking", async ({ page }) => {
@@ -145,6 +233,23 @@ test.describe("Sudo mode", () => {
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
     await expect(page.locator(".k-panel-notification")).toContainText("locked after inactivity");
+  });
+
+  test("activity starts the countdown again at the full timeout", async ({ page }) => {
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+
+    // Stop time half a second after the last tick, so that a click lands between two ticks.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const gap = await page.evaluate(
+      () => Date.now() - window.panel.plugins.thirdParty.sudo.state.now,
+    );
+    if (gap < 500) await page.clock.runFor(500 - gap);
+
+    await page.mouse.click(700, 500);
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText("5:00");
   });
 
   test("adding a passkey or authenticator needs sudo mode", async ({ page }) => {

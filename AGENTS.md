@@ -6,7 +6,8 @@
 - **Stay on Kirby's public extension points.** Use hooks, the API authentication handler, auth challenges, rate limits and blueprints. Do not call `@internal` core methods, and wrap core pieces only where Kirby offers no extension point, calling the original inside.
 - **Never answer 401.** The Panel signs the user out on a 401, so failed or missing verification answers 403, 409, 400, 423 or 429.
 - **Keep the grant small.** Sudo mode is one session value bound to the user. Do not persist anything else, and clear it in `user.logout:before`.
-- **Plugins opt in without a dependency.** Areas declare `'sudo' => true`, routes call `Sudo::ensure()` behind `class_exists()`. Keep both contracts stable.
+- **Plugins opt in without a dependency.** Areas declare `'sudo' => true`, `'area'`, `'values'` or `['mode' => …, 'strict' => …]`, routes call `Sudo::ensure()` behind `class_exists()`, with the area ID when they belong to an area. Keep these contracts stable.
+- **Strict unlocks follow the tab's view.** `PanelGuard` ends a strict scope on view requests that enter or leave it, using the `X-Panel-Referrer` header the Panel sends. Never end scopes on dialogs, drawers, dropdowns, searches or API requests.
 - Keep `docs/usage/security.md` accurate whenever protection behavior changes, including its limits.
 - Playground fixtures in `playground/site/**` and `playground/content/vault/` back the integration and browser tests. Change them together with the tests.
 - While the repository is private, CI stays off and both verify commands run locally before every merge. Versions stay below `1.0.0` until the plugin is complete. See [Releasing](docs/maintenance/workflow.md#before-the-public-release).

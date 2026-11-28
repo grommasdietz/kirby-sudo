@@ -15,6 +15,10 @@
       {{ $t("grommasdietz.sudo.text", { duration: timeout }) }}
     </k-text>
 
+    <k-text v-if="strict" class="k-sudo-dialog-hint">
+      {{ $t("grommasdietz.sudo.view.strict") }}
+    </k-text>
+
     <k-box
       v-if="message"
       class="k-sudo-dialog-error"
@@ -61,7 +65,7 @@
 </template>
 
 <script>
-import { duration, sudo } from "../sudo.js";
+import { duration, retryPath, settled, sudo } from "../sudo.js";
 import {
   passkeyCancelled,
   passkeysSupported,
@@ -86,10 +90,14 @@ export default {
     error: String,
     // The method to start with.
     method: String,
+    // The Panel path to unlock, by default what `retry` opens or the view.
+    path: String,
     // Ask for the passkey right away when it is the first method.
     prompt: { type: Boolean, default: true },
     // What to open again after unlocking: { dialog } or { drawer }.
     retry: Object,
+    // Sudo mode is on, but the path needs a strict unlock.
+    strict: Boolean,
     visible: Boolean,
   },
 
@@ -120,6 +128,11 @@ export default {
 
     timeout() {
       return duration(sudo.state.timeout);
+    },
+
+    // The strict scopes of this path are unlocked with the verification.
+    target() {
+      return this.path ?? retryPath(this.retry) ?? this.$panel.view.path ?? "";
     },
 
     fields() {
@@ -182,7 +195,8 @@ export default {
     await sudo.load();
     this.ready = true;
 
-    if (sudo.unlocked) {
+    // In sudo mode, only a missing strict unlock needs a verification.
+    if (sudo.unlocked && (await this.allowed())) {
       this.success();
       return;
     }
@@ -211,6 +225,16 @@ export default {
   },
 
   methods: {
+    async allowed() {
+      try {
+        const state = await this.$api.get("sudo", { path: this.target });
+        sudo.apply(state, { unlocked: state?.allowed === true });
+        return state?.allowed === true;
+      } catch {
+        return false;
+      }
+    },
+
     methodIcon(option) {
       return icons[option] ?? "key";
     },
@@ -250,11 +274,11 @@ export default {
       this.busy = true;
 
       try {
-        const data = await sudo.challenge(option);
+        const data = await sudo.challenge(option, this.target);
 
         // Another tab of this session unlocked meanwhile.
-        if (data?.state?.unlocked === true) {
-          sudo.apply(data.state);
+        if (settled(data)) {
+          sudo.apply(data.state, { unlocked: true });
           this.success();
           return;
         }
@@ -305,8 +329,9 @@ export default {
         const state = await this.$api.post("sudo/unlock", {
           method: this.current,
           input,
+          path: this.target,
         });
-        sudo.apply(state);
+        sudo.apply(state, { unlocked: true });
         this.success();
       } catch (error) {
         this.message = this.errorText(error);

@@ -15,7 +15,8 @@ use Kirby\Filesystem\Dir;
  * so that tests can sign in, unlock and change content without touching
  * the playground fixtures. The playground blueprints protect the `system`
  * area by config, the `vault` page by blueprint and the `apikey` site
- * field and `iban` user field by field.
+ * field and `iban` user field by field. The `balance` field of the
+ * `ledger` page needs a strict unlock.
  */
 abstract class SudoTestCase extends TestCase
 {

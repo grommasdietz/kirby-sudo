@@ -9,26 +9,50 @@ use Kirby\Cms\App;
 use Kirby\Cms\File;
 use Kirby\Cms\Find;
 use Kirby\Cms\ModelWithContent;
+use Kirby\Http\Router;
 use Throwable;
 use WeakMap;
 
 /**
  * Decides what needs sudo mode.
  *
- * - Panel areas from the `areas` option, or areas that declare
- *   `'sudo' => true` in their own definition.
+ * - Panel areas from the `areas` option, or areas that declare `'sudo'`
+ *   in their own definition. An area needs sudo mode as a whole (`area`)
+ *   or only for the values its plugin hides itself (`values`).
  * - Pages, the site, users and files whose blueprint sets `sudo: true`.
  *   Files also follow their parent.
  * - Fields that set `sudo: true` in a blueprint.
  * - API paths that match a pattern of the `api` option.
+ *
+ * Areas, models and fields can also be strict. A strict unlock belongs to
+ * the area or model it was given for and ends when the tab leaves it.
  */
 final class Protection
 {
+    /** The whole area needs sudo mode. */
+    public const string AREA = 'area';
+
+    /** The area's views stay open, and its plugin hides protected values itself. */
+    public const string VALUES = 'values';
+
+    /** The blueprint value that asks for a strict unlock. */
+    public const string STRICT = 'strict';
+
+    /** Panel paths of routes that are not views start with these prefixes. */
+    public const array PREFIXES = [
+        'dialog' => 'dialogs/',
+        'drawer' => 'drawers/',
+        'dropdown' => 'dropdowns/',
+        'search' => 'search/',
+    ];
+
     /** @var WeakMap<App, self>|null */
     private static ?WeakMap $instances = null;
 
-    /** @var array<string, bool> */
+    /** @var array<string, array{mode: self::AREA|self::VALUES, strict: bool}|null> */
     private array $declared = [];
+
+    private ?Router $router = null;
 
     private function __construct(
         private readonly App $kirby,
@@ -42,31 +66,33 @@ final class Protection
         return self::$instances[$kirby] ??= new self($kirby);
     }
 
+    /** Whether the area needs sudo mode as a whole. */
     public function area(?string $id): bool
     {
-        if ($id === null || $id === '' || $id === 'sudo') {
-            return false;
-        }
+        return $this->mode($id) === self::AREA;
+    }
 
-        $configured = $this->configuredAreas();
+    /**
+     * How the area needs sudo mode: as a whole, only for its values, or not
+     * at all. The site's `areas` option wins over the area's own default.
+     *
+     * @return self::AREA|self::VALUES|null
+     */
+    public function mode(?string $id): ?string
+    {
+        return $this->level($id)['mode'] ?? null;
+    }
 
-        if (array_key_exists($id, $configured)) {
-            return $configured[$id];
-        }
-
-        return $this->declared[$id] ??= $this->declaredByArea($id);
+    /** Whether the area needs a strict unlock, which ends when the tab leaves it. */
+    public function strict(?string $id): bool
+    {
+        return ($this->level($id)['strict'] ?? false) === true;
     }
 
     public function model(ModelWithContent $model): bool
     {
-        try {
-            // Blueprints return any top-level key through `__call()`.
-            /** @psalm-suppress UndefinedMagicMethod */
-            if ($model->blueprint()->sudo() === true) {
-                return true;
-            }
-        } catch (Throwable) {
-            return false;
+        if (self::protecting($this->own($model))) {
+            return true;
         }
 
         if ($model instanceof File) {
@@ -77,6 +103,36 @@ final class Protection
     }
 
     /**
+     * The scope of a model that needs a strict unlock as a whole, or null.
+     * Files of a strict model belong to its scope.
+     */
+    public function strictModel(ModelWithContent $model): ?string
+    {
+        if ($this->own($model) === self::STRICT) {
+            return Scope::model($model);
+        }
+
+        if ($model instanceof File && self::protecting($this->own($model)) === false) {
+            return $this->strictModel($model->parent());
+        }
+
+        return null;
+    }
+
+    /**
+     * The strict scope that a model's view belongs to: its own, when the
+     * model or one of its fields is strict, or its parent's for a file.
+     */
+    public function scope(ModelWithContent $model): ?string
+    {
+        if ($this->model($model)) {
+            return $this->strictModel($model);
+        }
+
+        return $this->strictFields($model) !== [] ? Scope::model($model) : null;
+    }
+
+    /**
      * Names of the fields that need sudo mode, in lower case.
      * A protected model needs it for all fields, so none are listed.
      *
@@ -84,31 +140,17 @@ final class Protection
      */
     public function fields(ModelWithContent $model): array
     {
-        if ($this->model($model)) {
-            return [];
-        }
+        return $this->fieldsWith($model, static fn (mixed $value): bool => self::protecting($value));
+    }
 
-        try {
-            $fields = $model->blueprint()->fields();
-        } catch (Throwable) {
-            return [];
-        }
-
-        $names = [];
-
-        foreach ($fields as $key => $props) {
-            if (is_array($props) === false || ($props['sudo'] ?? false) !== true) {
-                continue;
-            }
-
-            $name = $props['name'] ?? $key;
-
-            if (is_string($name) && $name !== '') {
-                $names[] = strtolower($name);
-            }
-        }
-
-        return array_values(array_unique($names));
+    /**
+     * Names of the fields that need a strict unlock, in lower case.
+     *
+     * @return list<string>
+     */
+    public function strictFields(ModelWithContent $model): array
+    {
+        return $this->fieldsWith($model, static fn (mixed $value): bool => $value === self::STRICT);
     }
 
     /**
@@ -178,6 +220,18 @@ final class Protection
         return ['model' => $model, 'rest' => $rest, 'field' => $field];
     }
 
+    /** A Panel path without the prefix of its route type, such as `dialogs/`. */
+    public static function relative(string $path, string $type): string
+    {
+        $prefix = self::PREFIXES[$type] ?? null;
+
+        if ($prefix !== null && str_starts_with($path, $prefix)) {
+            return substr($path, strlen($prefix));
+        }
+
+        return $path;
+    }
+
     /**
      * Whether the target needs sudo mode for its model or, on a field
      * route, for its field.
@@ -198,25 +252,172 @@ final class Protection
             && in_array($target['field'], $this->fields($target['model']), true);
     }
 
-    /** @return array<string, bool> */
-    private function configuredAreas(): array
+    /**
+     * The strict scopes that the target needs, on top of sudo mode: its
+     * model's when the model is strict, or on a field route, when the field
+     * is strict.
+     *
+     * @param array{model: ModelWithContent, rest: string, field: string|null}|null $target
+     * @return list<string>
+     */
+    public function required(?array $target): array
     {
-        $option = $this->kirby->option('grommasdietz.sudo.areas', []);
-        $areas = [];
+        if ($target === null) {
+            return [];
+        }
 
-        foreach (is_array($option) ? $option : [$option] as $key => $value) {
-            if (is_int($key) && is_string($value)) {
-                $areas[$value] = true;
-            } elseif (is_string($key)) {
-                $areas[$key] = $value === true;
+        $model = $target['model'];
+
+        if ($this->model($model)) {
+            $scope = $this->strictModel($model);
+
+            return $scope !== null ? [$scope] : [];
+        }
+
+        if ($target['field'] !== null && in_array($target['field'], $this->strictFields($model), true)) {
+            return [Scope::model($model)];
+        }
+
+        return [];
+    }
+
+    /**
+     * The strict scopes that a Panel route belongs to: its area's and its
+     * model's. Opening a view outside of a scope ends its unlock.
+     *
+     * @param array{model: ModelWithContent, rest: string, field: string|null}|null $target
+     * @return list<string>
+     */
+    public function scopes(?string $area, ?array $target): array
+    {
+        $scopes = [];
+
+        if ($this->strict($area)) {
+            $scopes[] = Scope::area((string) $area);
+        }
+
+        if ($target !== null && ($scope = $this->scope($target['model'])) !== null) {
+            $scopes[] = $scope;
+        }
+
+        return $scopes;
+    }
+
+    /**
+     * The strict scopes of a full Panel path such as `banking`,
+     * `pages/a+b` or `dialogs/pages/a+b/changeTitle`. The Panel's own
+     * routes tell the area of the path.
+     *
+     * @return list<string>
+     */
+    public function pathScopes(string $path): array
+    {
+        $path = trim(explode('?', $path, 2)[0], '/');
+
+        if ($path === '') {
+            return [];
+        }
+
+        try {
+            $this->router ??= new Router($this->kirby->panel()->router()?->routes() ?? []);
+            $attributes = $this->router->find($path, 'GET')->attributes();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $type = is_string($attributes['type'] ?? null) ? $attributes['type'] : 'view';
+        $area = is_string($attributes['area'] ?? null) ? $attributes['area'] : null;
+
+        return $this->scopes($area, self::target(self::relative($path, $type)));
+    }
+
+    /**
+     * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
+     */
+    private function level(?string $id): ?array
+    {
+        if ($id === null || $id === '' || $id === 'sudo') {
+            return null;
+        }
+
+        $option = $this->kirby->option('grommasdietz.sudo.areas', []);
+        $option = is_array($option) ? $option : [$option];
+
+        if (array_key_exists($id, $option)) {
+            return self::normalize($option[$id], $this->declared($id));
+        }
+
+        // A list such as `['users', 'system']` protects the listed areas in
+        // their own default mode, and as a whole when they declare none.
+        foreach ($option as $key => $value) {
+            if (is_int($key) && $value === $id) {
+                return $this->declared($id) ?? ['mode' => self::AREA, 'strict' => false];
             }
         }
 
-        return $areas;
+        return $this->declared($id);
     }
 
-    /** Plugins opt in with `'sudo' => true` in their area definition. */
-    private function declaredByArea(string $id): bool
+    /** @return array{mode: self::AREA|self::VALUES, strict: bool}|null */
+    private function declared(string $id): ?array
+    {
+        if (array_key_exists($id, $this->declared) === false) {
+            $this->declared[$id] = $this->declaredByArea($id);
+        }
+
+        return $this->declared[$id];
+    }
+
+    /**
+     * `true` and `'area'` protect the whole area, `'values'` only its values.
+     * An array sets the mode and whether the unlock is strict, such as
+     * `['mode' => 'values', 'strict' => true]`. Keys it leaves out keep the
+     * area's own default. Anything else needs no sudo mode.
+     *
+     * @param array{mode: self::AREA|self::VALUES, strict: bool}|null $default
+     * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
+     */
+    private static function normalize(mixed $value, ?array $default = null): ?array
+    {
+        if (is_array($value)) {
+            $mode = array_key_exists('mode', $value)
+                ? self::modeOf($value['mode'])
+                : ($default['mode'] ?? self::AREA);
+
+            if ($mode === null) {
+                return null;
+            }
+
+            return [
+                'mode' => $mode,
+                'strict' => array_key_exists('strict', $value)
+                    ? $value['strict'] === true
+                    : ($default['strict'] ?? false),
+            ];
+        }
+
+        $mode = self::modeOf($value);
+
+        return $mode !== null ? ['mode' => $mode, 'strict' => false] : null;
+    }
+
+    /** @return self::AREA|self::VALUES|null */
+    private static function modeOf(mixed $value): ?string
+    {
+        return match ($value) {
+            true, self::AREA => self::AREA,
+            self::VALUES => self::VALUES,
+            default => null,
+        };
+    }
+
+    /**
+     * Plugins opt in with `'sudo' => true`, `'area'`, `'values'` or an array
+     * with `mode` and `strict` in their area definition.
+     *
+     * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
+     */
+    private function declaredByArea(string $id): ?array
     {
         $extensions = $this->kirby->extensions('areas');
         $definitions = is_array($extensions[$id] ?? null) ? $extensions[$id] : [];
@@ -230,11 +431,62 @@ final class Protection
                 continue;
             }
 
-            if (is_array($definition) && ($definition['sudo'] ?? false) === true) {
-                return true;
+            if (is_array($definition) && ($level = self::normalize($definition['sudo'] ?? null)) !== null) {
+                return $level;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /** The `sudo` value of the model's own blueprint. */
+    private function own(ModelWithContent $model): mixed
+    {
+        try {
+            // Blueprints return any top-level key through `__call()`.
+            /** @psalm-suppress UndefinedMagicMethod */
+            return $model->blueprint()->sudo();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** Whether a blueprint value asks for sudo mode: `true` or `strict`. */
+    private static function protecting(mixed $value): bool
+    {
+        return $value === true || $value === self::STRICT;
+    }
+
+    /**
+     * @param Closure(mixed): bool $matches
+     * @return list<string>
+     */
+    private function fieldsWith(ModelWithContent $model, Closure $matches): array
+    {
+        if ($this->model($model)) {
+            return [];
+        }
+
+        try {
+            $fields = $model->blueprint()->fields();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($fields as $key => $props) {
+            if (is_array($props) === false || $matches($props['sudo'] ?? null) === false) {
+                continue;
+            }
+
+            $name = $props['name'] ?? $key;
+
+            if (is_string($name) && $name !== '') {
+                $names[] = strtolower($name);
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 }

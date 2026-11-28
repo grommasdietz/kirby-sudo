@@ -21,7 +21,7 @@ return [
 | --- | --- | --- |
 | `methods` | `['webauthn', 'totp', 'password']` | Verification methods in order of preference. Use Kirby challenge types such as `webauthn`, `totp` or `email`, and `password`. A challenge must also be enabled in Kirby's `auth.challenges` option |
 | `timeout` | `300` | Seconds without activity until sudo mode ends, between 30 and 3600 |
-| `areas` | `[]` | Panel areas that need sudo mode. A list such as `['users', 'system']`, or a map that also turns off an area's own default, such as `['banking' => false]` |
+| `areas` | `[]` | Panel areas that need sudo mode. A list such as `['users', 'system']` protects them in their own default mode, and as a whole when they have none. A map also changes an area's own default, such as `['banking' => 'area']`, `['banking' => ['strict' => true]]` or `['banking' => false]`. See [areas](#areas) |
 | `api` | `[]` | API paths that need sudo mode, relative to the API slug. `*` matches across slashes, so `users/*` covers every route below a user |
 | `credentials` | `true` | Adding passkeys or authenticator apps and changing the email address or password need sudo mode. See [credentials](#credentials) |
 | `menu` | `true` | Adds the lock button above Log out in the Panel menu |
@@ -52,6 +52,20 @@ fields:
 
 The field option applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field. Kirby ignores both keys when the plugin is not installed.
 
+Both keys also accept `strict`, see [strict unlocks](#strict-unlocks).
+
+Pages with protected fields can offer an unlock button in their header. Add `sudo` to the view buttons of the blueprint:
+
+```yaml
+buttons:
+  - sudo
+  - preview
+  - settings
+  - status
+```
+
+The button only shows while a field of the view is locked. The lock button in the Panel menu shows the countdown and locks again. With `'menu' => false`, the view button locks instead.
+
 ## Areas
 
 The `areas` option protects any Panel area, including Kirby's own: `site`, `users`, `system`, `languages` and `account`. Protecting `site` locks every page.
@@ -62,13 +76,65 @@ Plugins can protect their areas themselves:
 'areas' => [
     'reports' => fn () => [
         'label' => 'Reports',
-        'sudo'  => true,
+        'sudo'  => 'values',
         // views, dialogs, drawers …
     ],
 ],
 ```
 
-The site's `areas` option always wins, so `['reports' => false]` turns this default off.
+An area needs sudo mode in one of two ways:
+
+| Mode | Locked session |
+| --- | --- |
+| `'area'` | Views show a locked placeholder, as for a listed area |
+| `'values'` | Views stay open, so users can find their way first. The plugin hides its protected values until they unlock |
+
+`true` means `'area'`. Only plugins that hide their values themselves support `'values'`. In `values` mode, the area's dialogs, drawers, dropdowns and searches still need sudo mode, as in `area` mode. The site's `areas` option always wins:
+
+```php
+'grommasdietz.sudo' => [
+    'areas' => [
+        'reports' => 'area',                // lock the whole area
+        'banking' => ['strict' => true],    // keep the plugin's mode, ask again on every visit
+        'notes'   => false,                 // no sudo mode
+    ],
+],
+```
+
+An array sets `mode` and `strict`. A key it leaves out keeps the area's own default.
+
+## Strict unlocks
+
+Sudo mode belongs to the whole session: once a user unlocked, every protected area, page and field opens until the timeout. A strict area, model or field asks for its own unlock as well, and that unlock ends as soon as the user leaves it:
+
+```yaml
+# site/blueprints/pages/contract.yml
+title: Contract
+sudo: strict
+
+fields:
+  balance:
+    type: text
+    sudo: strict
+```
+
+```php
+'grommasdietz.sudo' => [
+    'areas' => [
+        'banking' => ['mode' => 'values', 'strict' => true],
+    ],
+],
+```
+
+| The user | Strict unlock |
+| --- | --- |
+| Moves between views of the strict area, or opens a dialog or drawer in it | Stays |
+| Saves, or the Panel reloads the view | Stays |
+| Leaves for another view, also with Back | Ends. Coming back asks again |
+| Reloads the browser, opens a new tab or a bookmark | Asks again |
+| Another tab of the same browser enters or leaves the strict area | Ends for both tabs, as the unlock belongs to the session |
+
+A verification in a strict view, from its placeholder, the view button or the menu, unlocks sudo mode and the strict view together. When sudo mode is already on, it asks for the strict unlock only. Strict unlocks have no countdown of their own and end with sudo mode at the latest.
 
 ## API paths
 

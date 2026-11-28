@@ -1,6 +1,10 @@
 <template>
   <k-field :label="label" :name="name" class="k-sudo-field">
-    <k-sudo-locked :text="$t('grommasdietz.sudo.field.text')" inline />
+    <k-sudo-locked
+      :strict="strict"
+      :text="$t(strict ? 'grommasdietz.sudo.field.strict' : 'grommasdietz.sudo.field.text')"
+      inline
+    />
   </k-field>
 </template>
 
@@ -16,6 +20,8 @@ export default {
   props: {
     label: String,
     name: String,
+    // Sudo mode is on, but the field needs a strict unlock.
+    strict: Boolean,
   },
 };
 </script>

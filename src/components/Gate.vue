@@ -1,6 +1,6 @@
 <template>
   <slot v-if="unlocked" />
-  <k-sudo-locked v-else :inline="inline" :text="text" />
+  <k-sudo-locked v-else :inline="inline" :strict="strict" :text="text" />
 </template>
 
 <script>
@@ -14,12 +14,18 @@ import { sudo } from "../sudo.js";
 export default {
   props: {
     inline: Boolean,
+    // A strict scope that the content also needs, such as `area:banking`.
+    scope: String,
     text: String,
   },
 
   computed: {
     unlocked() {
-      return sudo.unlocked;
+      return sudo.allows(this.scope);
+    },
+
+    strict() {
+      return Boolean(this.scope) && sudo.unlocked;
     },
   },
 

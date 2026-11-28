@@ -6,9 +6,10 @@ Kirby Sudo adds sudo mode to the Panel. A signed-in user unlocks protected conte
 
 | Protect | How | Locked session |
 | --- | --- | --- |
-| A Panel area | `areas` option, or `'sudo' => true` in the area definition | Views show a locked placeholder. Dialogs and drawers offer to unlock and open again afterwards. Dropdowns offer to unlock. Searches return nothing |
+| A Panel area | `areas` option, or `'sudo'` in the area definition | Views show a locked placeholder. Dialogs and drawers offer to unlock and open again afterwards. Dropdowns offer to unlock. Searches return nothing. In `values` mode, views stay open and the plugin hides its protected values |
 | A page, user, file or the site | `sudo: true` in its blueprint | Its Panel views and all its API routes are locked. Files also follow their parent |
 | A field | `sudo: true` on the field | The field shows a locked placeholder and its value is not sent to the Panel. Changes to it are refused |
+| Any of these, on every visit | `strict` instead of `true`, or `'strict' => true` for an area | Also locked in sudo mode until the user confirms again. Locks again when the user leaves |
 | An API path | `api` option | The API answers `423` |
 | Sign-in credentials | On by default, `credentials` option | Adding passkeys or authenticator apps and changing the email address or password need sudo mode |
 

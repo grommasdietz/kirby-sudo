@@ -10,6 +10,7 @@ Sudo mode protects a signed-in Panel session against someone who uses it without
 - **Single use.** A passkey challenge works once, and a completed verification cannot be replayed.
 - **Rate limited.** Failed attempts count against Kirby's login rate limit for the user's email address. Each sent email code counts as well. Users are never signed out by a failed attempt, as the API never answers `401`.
 - **Writes are checked.** A locked session cannot save or publish changes to a protected field, or change any field of a protected model, through the Panel, the API or Kirby's update methods.
+- **Strict unlocks end when the user leaves.** A strict area, page or field needs its own verification on top of sudo mode. The server ends it when a view request of the tab enters or leaves it, including Back, a browser reload and a new tab, and refuses its routes until the user verifies again.
 - **Credentials are guarded.** A locked session cannot add a passkey or authenticator app or change the email address or password, so nobody can add their own way to unlock. Turn this off with `'credentials' => false` only when another layer guards these changes.
 
 ## Limits
@@ -22,6 +23,8 @@ Sudo mode guards the Panel and Kirby's API for signed-in users. It does not hide
 - **Basic auth.** Requests with basic auth have no session and can never be in sudo mode, so protected API routes refuse them.
 - **Server code.** Updates without a session user, such as scheduled jobs, webhooks and CLI commands, and code that impersonates are not checked.
 - **Nested fields.** `sudo: true` applies to fields at the top level of a blueprint.
+- **Areas in `values` mode.** Kirby Sudo leaves the area's views open and guards the area's dialogs, drawers, dropdowns and searches. What a locked view shows, and which API routes refuse it, is up to the plugin that offers the mode. Use `'area'` when the whole area must stay closed.
+- **Strict unlocks and tabs.** A strict unlock belongs to the session, like sudo mode. Another tab that stays inside the strict area keeps it, and another tab that enters or leaves the area ends it for all tabs. A tab that is closed without leaving keeps it until sudo mode ends or another view enters or leaves the area. The Panel tells the server which view it is on, and Kirby Sudo relies on that to notice when a tab leaves.
 
 ---
 

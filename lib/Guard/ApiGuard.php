@@ -7,6 +7,7 @@ namespace GrommasDietz\Sudo\Guard;
 use Closure;
 use GrommasDietz\Sudo\Exception\SudoRequiredException;
 use GrommasDietz\Sudo\Protection;
+use GrommasDietz\Sudo\Scope;
 use GrommasDietz\Sudo\Sudo;
 use Kirby\Api\Api;
 use Kirby\Cms\App;
@@ -28,6 +29,8 @@ use Throwable;
  * - Field routes of a protected field need sudo mode.
  * - Saving or publishing changes needs sudo mode when the input changes a
  *   protected field. Changes to other fields stay possible.
+ * - Strict models and fields also need their own unlock, which the Panel
+ *   view of the model holds.
  */
 final class ApiGuard
 {
@@ -73,49 +76,65 @@ final class ApiGuard
             return;
         }
 
-        if (self::requires($api, $kirby, $path) === false) {
+        $required = self::required($api, $kirby, $path);
+
+        if ($required === null) {
             return;
         }
 
         $sudo = Sudo::current();
 
         // Basic auth has no session and cannot hold sudo mode.
-        if ($sudo === null || $sudo->unlocked() === false) {
+        if ($sudo === null || $sudo->allows($required) === false) {
             throw new SudoRequiredException();
         }
 
         $sudo->touch();
     }
 
-    private static function requires(Api $api, App $kirby, string $path): bool
+    /**
+     * The strict scopes that the request needs on top of sudo mode, or null
+     * when it needs no sudo mode.
+     *
+     * @return list<string>|null
+     */
+    private static function required(Api $api, App $kirby, string $path): ?array
     {
         $protection = Protection::for($kirby);
 
         if ($protection->api($path) || $protection->credentials($path)) {
-            return true;
+            return [];
         }
 
         $target = Protection::target($path);
 
         if ($target === null) {
-            return false;
+            return null;
         }
 
         if ($protection->protects($target)) {
-            return true;
+            return $protection->required($target);
         }
 
         if (
             $api->requestMethod() === 'POST'
             && in_array($target['rest'], ['changes/save', 'changes/publish'], true)
         ) {
-            $fields = $protection->fields($target['model']);
+            $model = $target['model'];
+            $fields = $protection->fields($model);
             $input = $kirby->request()->get();
+            $changed = $fields !== [] ? self::changed($model, $fields, is_array($input) ? $input : []) : [];
 
-            return $fields !== [] && self::changes($target['model'], $fields, is_array($input) ? $input : []);
+            if ($changed === []) {
+                return null;
+            }
+
+            return array_intersect($changed, $protection->strictFields($model)) !== []
+                ? [Scope::model($model)]
+                : [];
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -128,13 +147,25 @@ final class ApiGuard
      */
     public static function changes(ModelWithContent $model, array $fields, array $input): bool
     {
+        return self::changed($model, $fields, $input) !== [];
+    }
+
+    /**
+     * The fields that the input changes, compared like `changes()`.
+     *
+     * @param list<string> $fields
+     * @param array<array-key, mixed> $input
+     * @return list<string>
+     */
+    public static function changed(ModelWithContent $model, array $fields, array $input): array
+    {
         $submitted = array_values(array_intersect(
             array_map(static fn (int|string $key): string => strtolower((string) $key), array_keys($input)),
             $fields,
         ));
 
         if ($submitted === []) {
-            return false;
+            return [];
         }
 
         try {
@@ -152,16 +183,13 @@ final class ApiGuard
             $after = Fields::for($model, $language)->fill(input: $content)->submit(input: $input)->toStoredValues();
         } catch (Throwable) {
             // Input that cannot be compared is treated as a change.
-            return true;
+            return $submitted;
         }
 
-        foreach ($submitted as $name) {
-            if (($before[$name] ?? null) !== ($after[$name] ?? null)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_values(array_filter(
+            $submitted,
+            static fn (string $name): bool => ($before[$name] ?? null) !== ($after[$name] ?? null),
+        ));
     }
 
     /**

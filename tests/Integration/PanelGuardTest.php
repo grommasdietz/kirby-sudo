@@ -101,7 +101,8 @@ final class PanelGuardTest extends SudoTestCase
             'dropdowns/pages/vault',
             'GET',
         ));
-        self::assertSame('sudo', $dropdown[0]['dialog']);
+        // The unlock dialog verifies for the dropdown's path.
+        self::assertSame('sudo?path=dropdowns%2Fpages%2Fvault', $dropdown[0]['dialog']);
 
         $search = $this->call(PanelGuard::route(
             $this->route('search/system', fn () => ['TEST-result'], ['area' => 'system', 'type' => 'search']),

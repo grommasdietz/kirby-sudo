@@ -23,7 +23,8 @@ use Throwable;
  * Kirby challenge. The grant belongs to the session and the user and ends
  * after `timeout` seconds without activity, on lock or on logout.
  *
- * Plugins check it with `Sudo::active()` or `Sudo::ensure()`.
+ * Plugins check it with `Sudo::active()` or `Sudo::ensure()`. With the ID
+ * of their Panel area, both follow how the site protects that area.
  */
 final class Sudo
 {
@@ -81,26 +82,116 @@ final class Sudo
         return $user instanceof User ? new self($kirby, $user) : null;
     }
 
-    /** Whether the current session is in sudo mode. */
-    public static function active(): bool
+    /**
+     * Whether the current session is in sudo mode. With an area ID, also
+     * true when the site protects that area in neither mode, so a plugin
+     * shows its values. A strict area also needs its own unlock.
+     */
+    public static function active(?string $area = null): bool
     {
-        return self::current()?->unlocked() ?? false;
+        if ($area !== null && self::area($area) === null) {
+            return true;
+        }
+
+        $scope = $area !== null ? self::scope($area) : null;
+
+        return self::current()?->allows($scope !== null ? [$scope] : []) ?? false;
     }
 
     /**
-     * Requires sudo mode for the current request and extends it.
+     * Requires sudo mode for the current request and extends it. With an
+     * area ID, only when the site protects that area in either mode, and
+     * with the area's own unlock when it is strict.
      *
      * @throws SudoRequiredException
      */
-    public static function ensure(): void
+    public static function ensure(?string $area = null): void
     {
+        if ($area !== null && self::area($area) === null) {
+            return;
+        }
+
+        $scope = $area !== null ? self::scope($area) : null;
         $sudo = self::current();
 
-        if ($sudo === null || $sudo->unlocked() === false) {
+        if ($sudo === null || $sudo->allows($scope !== null ? [$scope] : []) === false) {
             throw new SudoRequiredException();
         }
 
         $sudo->touch();
+    }
+
+    /**
+     * How the site protects a Panel area: `area` locks it as a whole,
+     * `values` leaves it open for its plugin to hide protected values, and
+     * null needs no sudo mode. The `areas` option wins over the area's own
+     * `'sudo'` default.
+     *
+     * @return Protection::AREA|Protection::VALUES|null
+     */
+    public static function area(string $id): ?string
+    {
+        $kirby = App::instance(null, true);
+
+        return $kirby !== null ? Protection::for($kirby)->mode($id) : null;
+    }
+
+    /**
+     * The strict scope of a Panel area, such as `area:banking`, or null when
+     * the area needs no strict unlock. A plugin view that hides its values in
+     * place compares it with `scopes` in the Panel state.
+     */
+    public static function scope(string $area): ?string
+    {
+        $kirby = App::instance(null, true);
+
+        if ($kirby === null) {
+            return null;
+        }
+
+        $protection = Protection::for($kirby);
+
+        return $protection->mode($area) !== null && $protection->strict($area) ? Scope::area($area) : null;
+    }
+
+    /**
+     * The view that a plugin in `values` mode returns while its area is
+     * locked: the area's title, tabs and section labels with unlock buttons,
+     * but none of its values. Its own view never loads, so it cannot leak
+     * them, and the Panel reloads the real view once the user unlocked.
+     *
+     * @param list<array<string, mixed>> $tabs Kirby tabs, such as `['name' => 'clients', 'label' => 'Clients', 'link' => 'office/clients']`
+     * @param list<string|array{label: string, text?: string}> $sections Labels of the active tab's sections
+     * @return array{component: string, title: string, props: array<string, mixed>}
+     */
+    public static function outline(string $title, array $tabs = [], ?string $tab = null, array $sections = []): array
+    {
+        $normalized = [];
+
+        foreach ($sections as $section) {
+            $section = is_string($section) ? ['label' => $section] : $section;
+
+            if (is_array($section) && is_string($section['label'] ?? null) && $section['label'] !== '') {
+                $normalized[] = array_filter([
+                    'label' => $section['label'],
+                    'text' => is_string($section['text'] ?? null) ? $section['text'] : null,
+                ]);
+            }
+        }
+
+        return [
+            'component' => 'k-sudo-outline-view',
+            'title' => $title,
+            'props' => [
+                'title' => $title,
+                'tabs' => array_values($tabs),
+                'tab' => $tab,
+                'sections' => $normalized,
+                // In sudo mode, only a strict unlock of the area is missing.
+                'strict' => self::current()?->unlocked() === true,
+                'sudo' => true,
+            ],
+        ];
     }
 
     /** The lock button, to place it with a custom `panel.menu` option. */
@@ -205,9 +296,58 @@ final class Sudo
     }
 
     /**
+     * Strict scopes that this session holds, such as `area:banking`. They
+     * end with sudo mode and when the tab leaves them.
+     *
+     * @return list<string>
+     */
+    public function scopes(): array
+    {
+        if ($this->unlocked() === false) {
+            return [];
+        }
+
+        $scopes = $this->session()->get(self::GRANT)['scopes'] ?? [];
+
+        return is_array($scopes) ? array_values(array_filter($scopes, is_string(...))) : [];
+    }
+
+    /**
+     * Whether the session is in sudo mode and holds all the strict scopes.
+     *
+     * @param list<string> $scopes
+     */
+    public function allows(array $scopes = []): bool
+    {
+        if ($this->unlocked() === false) {
+            return false;
+        }
+
+        return array_diff($scopes, $this->scopes()) === [];
+    }
+
+    /**
+     * Ends the strict unlock of the scopes. Sudo mode itself goes on.
+     *
+     * @param list<string> $scopes
+     */
+    public function forget(array $scopes): void
+    {
+        $session = $this->session();
+        $grant = $session->get(self::GRANT);
+        $held = $this->scopes();
+        $kept = array_values(array_diff($held, $scopes));
+
+        if (is_array($grant) && $kept !== $held) {
+            $grant['scopes'] = $kept;
+            $session->set(self::GRANT, $grant);
+        }
+    }
+
+    /**
      * Public state for the Panel. Contains no secrets.
      *
-     * @return array{unlocked: bool, expiresIn: int, timeout: int, methods: list<string>, menu: bool}
+     * @return array{unlocked: bool, expiresIn: int, timeout: int, methods: list<string>, menu: bool, scopes: list<string>}
      */
     public function state(): array
     {
@@ -217,6 +357,7 @@ final class Sudo
             'timeout' => $this->timeout(),
             'methods' => $this->methods(),
             'menu' => $this->kirby->option('grommasdietz.sudo.menu', true) !== false,
+            'scopes' => $this->scopes(),
         ];
     }
 
@@ -303,14 +444,19 @@ final class Sudo
     }
 
     /**
-     * Verifies the input and enters sudo mode.
+     * Verifies the input and enters sudo mode. The verification also
+     * unlocks the strict scopes it was made for, such as the scopes of the
+     * view that asked for it. A session in sudo mode verifies again to add
+     * a strict scope.
      *
+     * @param list<string> $scopes
      * @throws VerificationException
      */
     public function unlock(
         string $method,
         #[SensitiveParameter]
         mixed $input = null,
+        array $scopes = [],
     ): void {
         $method = $this->ensureMethod($method);
         $email = $this->user->email();
@@ -335,7 +481,7 @@ final class Sudo
                 throw VerificationException::failed($exception);
             }
 
-            $this->grant($method);
+            $this->grant($method, $scopes);
 
             return;
         }
@@ -370,16 +516,21 @@ final class Sudo
 
         // A completed verification is consumed and cannot be replayed.
         $session->remove(self::PENDING);
-        $this->grant($method);
+        $this->grant($method, $scopes);
     }
 
-    private function grant(string $method): void
+    /** @param list<string> $scopes */
+    private function grant(string $method, array $scopes): void
     {
+        // Other tabs of the session keep the strict scopes they hold.
+        $held = $this->scopes();
+
         $this->session()->set(self::GRANT, [
             'user' => $this->user->id(),
             'method' => $method,
             'verifiedAt' => time(),
             'expires' => time() + $this->timeout(),
+            'scopes' => array_values(array_unique([...$held, ...array_filter($scopes, is_string(...))])),
         ]);
 
         $this->kirby->trigger('grommasdietz.sudo.unlock:after', [

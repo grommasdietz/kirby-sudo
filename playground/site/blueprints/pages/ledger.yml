@@ -1,0 +1,17 @@
+title: Ledger
+
+# The balance needs a strict unlock: confirming again on every visit.
+buttons:
+  - sudo
+  - preview
+  - settings
+  - status
+
+fields:
+  balance:
+    type: text
+    label: Balance
+    sudo: strict
+  notes:
+    type: text
+    label: Notes
