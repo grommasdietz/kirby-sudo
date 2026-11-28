@@ -55,7 +55,7 @@ use GrommasDietz\Sudo\Sudo;
 ]],
 ```
 
-The tabs stay links, so users can go where they need the values before they unlock.
+The outline shows the section labels as locked list items. Its header offers one **Unlock** action for the active view, including a strict area. The tabs stay navigable.
 
 ## Routes
 
@@ -130,11 +130,11 @@ Two components help with views:
 
 ## Reloading
 
-Views, dialogs and drawers that depend on sudo mode carry the prop `sudo: true`. Kirby Sudo adds it to protected responses and to server-rendered views in `values` areas. When sudo mode starts or ends, the Panel reloads such a view and closes such a dialog or drawer on lock. A plugin view that redacts values with `Sudo::active()` can set the prop itself to get the same behavior.
+Views, dialogs and drawers that depend on sudo mode carry the prop `sudo: true`. Kirby Sudo adds it to protected responses and to server-rendered views in `values` areas. When sudo mode changes, the Panel reloads such a view. On lock, it drops the old view and props immediately, closes protected dialogs and drawers, and requests the guarded view at the same path and query. A plugin view that redacts values with `Sudo::active()` can set the prop itself to get the same behavior.
 
 A view in `values` mode that shows and hides its values in place, by watching `this.$sudo.unlocked`, sets `sudo: 'values'` instead. The Panel does not reload it, but still tells the user when sudo mode ended after inactivity. For a strict area, it watches `this.$sudo.allows(scope)` with the scope from `Sudo::scope()`.
 
-When sudo mode ends, the Panel also closes a dialog or drawer that is open above a view with `sudo: true`, as it may show the view's values.
+A dialog or drawer open above a view with `sudo: true` also closes on lock, since it can display values from that view.
 
 ---
 

@@ -2,7 +2,7 @@
   <k-button
     :badge="badge"
     :disabled="busy"
-    :icon="busy ? 'loader' : unlocked ? 'unlock' : 'lock'"
+    :icon="busy ? 'loader' : unlocked ? 'lock' : 'unlock'"
     :text="unlocked ? $t('grommasdietz.sudo.lock') : $t('grommasdietz.sudo.unlock')"
     :theme="unlocked ? 'notice' : undefined"
     :title="title"
@@ -61,14 +61,10 @@ export default {
     async toggle() {
       if (this.busy) return;
 
-      if (this.unlocked) {
-        await sudo.lock();
-        return;
-      }
-
       this.busy = true;
       try {
-        await sudo.unlock();
+        if (this.unlocked) await sudo.lock();
+        else await sudo.unlock();
       } finally {
         this.busy = false;
       }

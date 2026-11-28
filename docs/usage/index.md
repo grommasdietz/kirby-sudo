@@ -17,7 +17,7 @@ See [configuration](./configuration.md) for the options and examples.
 
 ## Unlocking
 
-Users unlock with the lock button in the Panel menu, or with the button on any locked placeholder.
+Choose **Unlock** in the Panel menu or the current view. A locked area outline has one Unlock button in its header. Its tabs stay available so you can choose where to continue.
 
 1. With a passkey as the first method, the browser asks for it right away, for example with Touch ID.
 2. Otherwise, or when the prompt is dismissed or fails, a dialog asks for the first available method and offers the others.
@@ -32,7 +32,7 @@ The methods are the user's own Kirby credentials, in this order by default: pass
 
 Sudo mode lasts five minutes by default. Every click, key press, scroll or touch in the Panel starts the countdown again. When it runs out, the Panel locks without asking. A protected view that is open turns into its locked placeholder, and a short notice explains why.
 
-The lock button locks right away. Unlocking and locking apply to every Panel tab of the browser. Logging out ends sudo mode as well.
+Choose **Lock** to hide the current protected view immediately. The Panel restores the locked view at the same URL and shares the confirmed lock with the other tabs of the browser. Logging out ends sudo mode as well.
 
 ## The lock button
 

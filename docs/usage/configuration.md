@@ -54,7 +54,7 @@ The field option applies to fields at the top level of a blueprint, not to field
 
 Both keys also accept `strict`, see [strict unlocks](#strict-unlocks).
 
-Pages with protected fields can offer an unlock button in their header. Add `sudo` to the view buttons of the blueprint:
+Kirby's default model header includes **Unlock** when the view has locked fields. To place it in a custom button list, include `sudo` in the blueprint.
 
 ```yaml
 buttons:
@@ -64,7 +64,7 @@ buttons:
   - status
 ```
 
-The button only shows while a field of the view is locked. The lock button in the Panel menu shows the countdown and locks again. With `'menu' => false`, the view button locks instead.
+Ordinary locked fields share the header action. Strict fields also offer Unlock beside the field label. A custom header that omits `sudo` leaves each locked field with its own Unlock button. Once unlocked, the menu shows the countdown and offers Lock. With `'menu' => false`, the header button offers Lock.
 
 ## Areas
 

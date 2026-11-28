@@ -14,7 +14,7 @@ $view = static function (string $tab): array {
     ];
 
     if (Sudo::active('reports') === false) {
-        return Sudo::outline('Reports', $tabs, $tab, $tab === 'costs' ? ['Costs by month'] : ['Revenue by month']);
+        return Sudo::outline('Reports', $tabs, $tab, $tab === 'costs' ? ['Costs by month'] : ['Revenue by month', 'Open invoices']);
     }
 
     return [

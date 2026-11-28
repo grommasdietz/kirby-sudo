@@ -2,8 +2,8 @@
   <k-view-button
     v-bind="$attrs"
     :disabled="busy"
-    :icon="busy ? 'loader' : icon"
-    :text="text"
+    :icon="busy ? 'loader' : (icon ?? action)"
+    :text="text ?? $t('grommasdietz.sudo.' + action)"
     :theme="theme"
     class="k-sudo-view-button"
     @click="run"
@@ -14,10 +14,7 @@
 import { sudo } from "../sudo.js";
 
 /**
- * The `sudo` view button. The server only adds it while a field of the
- * view is locked, so it unlocks, also when only a strict unlock is missing.
- * With the menu button turned off, it locks instead. The view reloads once
- * sudo mode started or ended, which shows or hides the button.
+ * The header action for protected model fields and area outlines.
  */
 export default {
   inheritAttrs: false,
@@ -38,12 +35,12 @@ export default {
     if (this.action !== "unlock") return;
 
     this.$el?.addEventListener?.("pointerenter", this.prepare);
-    this.$el?.addEventListener?.("focus", this.prepare);
+    this.$el?.addEventListener?.("focusin", this.prepare);
   },
 
   beforeUnmount() {
     this.$el?.removeEventListener?.("pointerenter", this.prepare);
-    this.$el?.removeEventListener?.("focus", this.prepare);
+    this.$el?.removeEventListener?.("focusin", this.prepare);
   },
 
   methods: {

@@ -103,9 +103,10 @@ function scopesOf(value) {
     : [];
 }
 
-function broadcast() {
+function broadcast(locked) {
   try {
     channel?.postMessage({
+      locked,
       expiresAt: state.expiresAt,
       timeout: state.timeout,
       methods: [...state.methods],
@@ -128,33 +129,44 @@ function schedule() {
 
 let refreshing = Promise.resolve();
 
-/**
- * Reloads what depends on sudo mode: the current view when it carries the
- * `sudo` prop. On lock, it also closes a dialog or drawer that carries it,
- * or that is open above such a view and may show its protected values.
- */
-function refresh(unlocked, { local }) {
+/** Drop the old view's props before waiting for the server-rendered replacement. */
+function conceal() {
   const app = panel();
-  const protectedView = app?.view?.props?.sudo === true;
+  const view = app?.view;
+  const protectedView = view?.props?.sudo === true;
   let affected = false;
 
-  if (unlocked === false) {
-    for (const key of ["drawer", "dialog"]) {
-      const modal = app?.[key];
-      if (
-        modal?.isOpen &&
-        !OWN.includes(modal.component) &&
-        (modal.props?.sudo === true || protectedView)
-      ) {
-        modal.close(true);
-        affected = true;
-      }
+  for (const key of ["drawer", "dialog"]) {
+    const modal = app?.[key];
+    if (
+      modal?.isOpen &&
+      !OWN.includes(modal.component) &&
+      (modal.props?.sudo === true || protectedView)
+    ) {
+      modal.close(true);
+      affected = true;
     }
   }
 
+  if (protectedView && view.component !== "k-sudo-view") {
+    view.set({
+      component: "k-sudo-view",
+      path: view.path,
+      query: view.query,
+      props: { sudo: true },
+    });
+  }
+
+  return affected || protectedView;
+}
+
+function refresh(unlocked, { local }) {
+  const app = panel();
+  let affected = !unlocked && conceal();
+
   // A view in `values` mode hides its values itself and is not reloaded.
   if (app?.view?.props?.sudo === true) {
-    refreshing = Promise.resolve(app.view.reload()).catch(() => {});
+    refreshing = app.view.reload();
     affected = true;
   } else if (app?.view?.props?.sudo === "values") {
     affected = true;
@@ -207,14 +219,18 @@ function update(next, {
   const removed = held.some((scope) => !state.scopes.includes(scope));
 
   const changed = was !== shown || added || removed;
-  if (changed) grantRevision++;
+  if (changed || source === "lock") grantRevision++;
 
   // A new tab can enter a strict area before its store has loaded once.
   // Share its first server state too, so peers learn about the ended scope.
-  if (share && (source !== "load" || !known || changed)) broadcast();
+  if (share && (source !== "load" || !known || changed)) {
+    broadcast(source === "lock" || (was && !shown));
+  }
 
-  if (!known) return;
-  if (was !== shown || added || (unlocked && shown)) {
+  // An explicit lock also restores the redacted view if another tab already
+  // locked or this tab had not finished reading the initial grant.
+  if (!known && source !== "lock") return;
+  if (source === "lock" || was !== shown || added || (unlocked && shown)) {
     refresh(shown && !removed, { local });
   } else if (removed && source !== "load") {
     // The navigating tab already rendered its new view on the server.
@@ -361,7 +377,7 @@ function listen() {
           menu: data.menu !== false,
           scopes: scopesOf(data.scopes),
         },
-        { local: false, share: false },
+        { local: false, share: false, source: data.locked === true ? "lock" : "broadcast" },
       );
     };
   }
@@ -516,14 +532,16 @@ async function unlock({ path = viewPath(), force = false, retry } = {}) {
 }
 
 /**
- * Ends sudo mode for this session and all its tabs. The server locks
- * first, so that reloaded views already see the lock.
+ * Hide server-rendered content immediately. Reload the current view and
+ * notify other tabs only after the server confirms the lock.
  */
 async function lock() {
+  conceal();
   try {
-    apply(await post("sudo/lock"), { local: false });
-  } catch {
-    update({ expiresAt: 0, activityAt: 0, scopes: [] }, { local: false });
+    apply(await post("sudo/lock"), { local: false, source: "lock" });
+    await refreshing;
+  } catch (error) {
+    panel().error(error);
   }
 }
 

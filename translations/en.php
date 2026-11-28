@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'grommasdietz.sudo' => 'Protected content',
+    'grommasdietz.sudo.locked' => 'Locked',
     'grommasdietz.sudo.lock' => 'Lock',
     'grommasdietz.sudo.unlock' => 'Unlock',
     'grommasdietz.sudo.unlockWithPasskey' => 'Unlock with passkey',

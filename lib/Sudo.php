@@ -156,7 +156,7 @@ final class Sudo
 
     /**
      * The view that a plugin in `values` mode returns while its area is
-     * locked: the area's title, tabs and section labels with unlock buttons,
+     * locked: the area's title, tabs and section labels with one header action,
      * but none of its values. Its own view never loads, so it cannot leak
      * them, and the Panel reloads the real view once the user unlocked.
      *
@@ -174,7 +174,7 @@ final class Sudo
             if (is_array($section) && is_string($section['label'] ?? null) && $section['label'] !== '') {
                 $normalized[] = array_filter([
                     'label' => $section['label'],
-                    'text' => is_string($section['text'] ?? null) ? $section['text'] : null,
+                    'text' => is_string($text = $section['text'] ?? null) ? $text : null,
                 ]);
             }
         }

@@ -188,6 +188,24 @@ final class PanelGuardTest extends SudoTestCase
         self::assertStringNotContainsString('TEST-key', json_encode($view->render(), JSON_THROW_ON_ERROR));
     }
 
+    public function testLockedCollectionKeepsOnlyItsLabelAndDisplayMode(): void
+    {
+        $view = new View(
+            component: 'k-page-view',
+            tab: ['columns' => [['fields' => [
+                'contacts' => ['type' => 'structure', 'label' => 'Contacts', 'value' => 'TEST-private'],
+            ]]]],
+        );
+
+        PanelGuard::redact($view, ['contacts'], strictFields: ['contacts']);
+
+        $field = $view->attrs['tab']['columns'][0]['fields']['contacts'];
+        self::assertTrue($field['collection']);
+        self::assertTrue($field['strictField']);
+        self::assertFalse($field['saveable']);
+        self::assertArrayNotHasKey('value', $field);
+    }
+
     public function testUnlockedViewsKeepProtectedFieldValues(): void
     {
         $this->boot();

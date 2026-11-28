@@ -6,12 +6,14 @@ namespace GrommasDietz\Sudo;
 
 use Kirby\Cms\App;
 use Kirby\Cms\ModelWithContent;
+use Kirby\Panel\Ui\Button\ViewButtons;
+use Kirby\Panel\Ui\View;
 use Kirby\Toolkit\I18n;
 
 /**
  * The `sudo` view button for pages, the site, users and files.
  *
- * A blueprint adds it with `- sudo` in its `buttons` list. It offers to
+ * A custom blueprint places it with `- sudo` in its `buttons` list. It offers to
  * unlock while a field of the view is locked, also when only a strict
  * unlock is missing. Otherwise it is not shown: the lock button in the
  * Panel menu shows the countdown and locks again. With the menu button
@@ -19,6 +21,25 @@ use Kirby\Toolkit\I18n;
  */
 final class ViewButton
 {
+    /** Extend only Kirby's default model buttons. A custom list controls its own placement. */
+    public static function addToDefaults(View $view): void
+    {
+        $buttons = $view->buttons;
+        if ($buttons instanceof ViewButtons === false || is_array($buttons->buttons) === false) {
+            return;
+        }
+
+        $model = $buttons->model;
+        if (
+            $model instanceof ModelWithContent &&
+            $buttons->view !== null &&
+            $model->blueprint()->buttons() === null &&
+            $model->kirby()->option('panel.viewButtons.' . $buttons->view) === null
+        ) {
+            array_unshift($buttons->buttons, 'sudo');
+        }
+    }
+
     /** @return array<string, mixed>|null */
     public static function for(?ModelWithContent $model): ?array
     {

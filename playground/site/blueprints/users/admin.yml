@@ -1,5 +1,11 @@
 title: Admin
 
+# A custom header leaves the unlock action with the protected field.
+buttons:
+  - theme
+  - settings
+  - languages
+
 fields:
   phone:
     type: tel
