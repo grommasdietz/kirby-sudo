@@ -101,6 +101,8 @@ An area needs sudo mode in one of two ways:
 ],
 ```
 
+Area modes apply to Panel routes. Add a plugin's Kirby API paths to `api`, for example `'api' => ['reports/*']`, when its API routes need sudo mode.
+
 An array sets `mode` and `strict`. A key it leaves out keeps the area's own default.
 
 ## Strict unlocks

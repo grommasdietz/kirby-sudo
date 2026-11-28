@@ -138,20 +138,8 @@ final class ApiGuard
     }
 
     /**
-     * Whether the input changes a protected field, compared like Kirby's
-     * own changes controller: against the changes version if there is one,
-     * otherwise against the latest version, as stored values.
-     *
-     * @param list<string> $fields
-     * @param array<array-key, mixed> $input
-     */
-    public static function changes(ModelWithContent $model, array $fields, array $input): bool
-    {
-        return self::changed($model, $fields, $input) !== [];
-    }
-
-    /**
-     * The fields that the input changes, compared like `changes()`.
+     * The protected fields changed by the input, compared with the stored
+     * changes version when present, otherwise with the latest version.
      *
      * @param list<string> $fields
      * @param array<array-key, mixed> $input

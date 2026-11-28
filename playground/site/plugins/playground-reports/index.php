@@ -20,7 +20,7 @@ $view = static function (string $tab): array {
     return [
         'component' => 'k-playground-reports-view',
         'title' => 'Reports',
-        'props' => ['tab' => $tab, 'tabs' => $tabs, 'secret' => 'reports-secret-0815', 'sudo' => true],
+        'props' => ['tab' => $tab, 'tabs' => $tabs, 'secret' => 'reports-secret-0815'],
     ];
 };
 

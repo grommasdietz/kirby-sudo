@@ -182,13 +182,17 @@ function refresh(unlocked, { local }) {
 // The state that the Panel shows. The `unlocked` getter turns false as soon
 // as time runs out, so changes are detected against this instead.
 let shown = false;
+// A state read or activity response can arrive after a lock from another tab.
+let grantRevision = 0;
 
 /**
  * `unlocked` marks the answer to a verification or to an unlock button. The
  * view reloads then, even when sudo mode was on already: the verification
  * may have added a strict scope that this tab still listed from before.
  */
-function update(next, { local = true, share = true, unlocked = false } = {}) {
+function update(next, {
+  local = true, share = true, source = "action", unlocked = false,
+} = {}) {
   // The first state matches what the server already rendered.
   const known = state.ready;
   const was = shown;
@@ -200,10 +204,21 @@ function update(next, { local = true, share = true, unlocked = false } = {}) {
 
   // A strict unlock in sudo mode changes what the view may show as well.
   const added = shown && state.scopes.some((scope) => !held.includes(scope));
+  const removed = held.some((scope) => !state.scopes.includes(scope));
 
-  if (share) broadcast();
-  if (known && (was !== shown || added || (unlocked && shown))) {
-    refresh(shown, { local });
+  const changed = was !== shown || added || removed;
+  if (changed) grantRevision++;
+
+  // A new tab can enter a strict area before its store has loaded once.
+  // Share its first server state too, so peers learn about the ended scope.
+  if (share && (source !== "load" || !known || changed)) broadcast();
+
+  if (!known) return;
+  if (was !== shown || added || (unlocked && shown)) {
+    refresh(shown && !removed, { local });
+  } else if (removed && source !== "load") {
+    // The navigating tab already rendered its new view on the server.
+    refresh(false, { local });
   }
 }
 
@@ -243,10 +258,15 @@ function touch(force = false) {
   const throttle = Math.min(30_000, Math.max(5_000, state.timeout * 100));
   if (!force && Date.now() - lastTouch < throttle) return;
 
+  const revision = grantRevision;
   touching = post("sudo/touch")
-    .then((data) => apply(data))
+    .then((data) => {
+      if (revision === grantRevision) apply(data);
+    })
     .catch((error) => {
-      if (locked(error)) update({ expiresAt: 0, activityAt: 0, scopes: [] });
+      if (revision === grantRevision && locked(error)) {
+        update({ expiresAt: 0, activityAt: 0, scopes: [] });
+      }
     })
     .finally(() => {
       touching = null;
@@ -257,11 +277,19 @@ let expiring = null;
 
 // The server locks first, so that reloaded views already see the lock.
 function expire() {
+  const revision = grantRevision;
   expiring ??= post("sudo/lock", { reason: "timeout" })
-    .catch(() => {})
+    .then((data) => {
+      if (revision === grantRevision) apply(data);
+    })
+    .catch(() => {
+      // An unconfirmed timeout only affects what this tab shows.
+      if (revision === grantRevision && deadline() <= Date.now()) {
+        update({ expiresAt: 0, activityAt: 0, scopes: [] }, { share: false });
+      }
+    })
     .finally(() => {
       expiring = null;
-      update({ expiresAt: 0, activityAt: 0, scopes: [] });
     });
 }
 
@@ -302,7 +330,7 @@ function follow() {
     watch(
       () => panel()?.view?.path,
       (path, previous) => {
-        if (path !== previous && state.scopes.length > 0) {
+        if (path !== previous && (state.scopes.length > 0 || loading)) {
           load({ force: true });
         }
       },
@@ -345,17 +373,28 @@ function load({ force = false } = {}) {
 
   if (state.ready && !force) return Promise.resolve();
 
-  loading ??= panel()
+  if (loading && !force) return loading;
+
+  const revision = grantRevision;
+  const request = panel()
     .api.get("sudo")
-    .then((data) => apply(data, { local: false, share: false }))
+    .then((data) => {
+      // A newer navigation has its own request. Ignore an older answer even
+      // when it arrives last.
+      if (loading !== request) return;
+      // A broadcast or an unlock during the read may have changed the grant.
+      if (revision !== grantRevision) return load({ force: true });
+      apply(data, { local: false, source: "load" });
+    })
     .catch(() => {
       // The Panel stays usable. Protected requests still answer locked.
     })
     .finally(() => {
-      loading = null;
+      if (loading === request) loading = null;
     });
 
-  return loading;
+  loading = request;
+  return request;
 }
 
 /**

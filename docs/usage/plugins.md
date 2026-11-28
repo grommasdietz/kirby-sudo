@@ -14,7 +14,7 @@ Add `'sudo'` to the area definition. Kirby ignores the key without Kirby Sudo.
 
 | Value | Locked session |
 | --- | --- |
-| `true` or `'area'` | The area's views, dialogs, drawers, dropdowns, searches and requests need sudo mode |
+| `true` or `'area'` | The area's Panel routes require sudo mode, including views, dialogs, drawers, dropdowns and searches |
 | `'values'` | The area stays open. The plugin hides its protected values itself and refuses the routes that return them |
 
 ```php
@@ -59,7 +59,7 @@ The tabs stay links, so users can go where they need the values before they unlo
 
 ## Routes
 
-Area protection covers Panel routes. API routes of the plugin need their own check:
+Area protection covers Panel routes. Sites can require sudo mode for matching Kirby API paths with the `api` option, for example `'api' => ['reports/*']`. A plugin can also enforce its area's mode and strict scope in its API route.
 
 ```php
 use GrommasDietz\Sudo\Sudo;
@@ -130,7 +130,7 @@ Two components help with views:
 
 ## Reloading
 
-Views, dialogs and drawers that depend on sudo mode carry the prop `sudo: true`. Kirby Sudo adds it to protected responses. When sudo mode starts or ends, the Panel reloads such a view and closes such a dialog or drawer on lock. A plugin view that redacts values with `Sudo::active()` can set the prop itself to get the same behavior.
+Views, dialogs and drawers that depend on sudo mode carry the prop `sudo: true`. Kirby Sudo adds it to protected responses and to server-rendered views in `values` areas. When sudo mode starts or ends, the Panel reloads such a view and closes such a dialog or drawer on lock. A plugin view that redacts values with `Sudo::active()` can set the prop itself to get the same behavior.
 
 A view in `values` mode that shows and hides its values in place, by watching `this.$sudo.unlocked`, sets `sudo: 'values'` instead. The Panel does not reload it, but still tells the user when sudo mode ended after inactivity. For a strict area, it watches `this.$sudo.allows(scope)` with the scope from `Sudo::scope()`.
 

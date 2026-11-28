@@ -187,7 +187,15 @@ final class StrictTest extends SudoTestCase
         $this->signIn();
 
         $view = $this->route('reports', fn () => new View(component: 'k-reports-view'), ['area' => 'reports']);
-        self::assertSame($view, PanelGuard::route($view, 'reports', 'GET'));
+        $result = $this->call(PanelGuard::route($view, 'reports', 'GET'));
+        self::assertSame('k-reports-view', $result->component);
+        self::assertTrue($result->attrs['sudo']);
+
+        foreach ([[], ['sudo' => 'values']] as $props) {
+            $view = $this->route('reports', fn () => ['component' => 'k-reports-view', 'props' => $props], ['area' => 'reports']);
+            $result = $this->call(PanelGuard::route($view, 'reports', 'GET'));
+            self::assertSame($props['sudo'] ?? true, $result['props']['sudo']);
+        }
 
         $dialog = $this->call(PanelGuard::route(
             $this->route('dialogs/reports/export', fn () => ['component' => 'k-export-dialog'], ['area' => 'reports', 'type' => 'dialog']),

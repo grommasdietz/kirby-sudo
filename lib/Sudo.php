@@ -382,11 +382,15 @@ final class Sudo
     {
         $session = $this->session();
         $wasUnlocked = $this->unlocked();
+        $grant = $session->get(self::GRANT);
+        if ($reason === 'timeout' && ($wasUnlocked || ($grant['user'] ?? null) !== $this->user->id())) {
+            return;
+        }
 
         $session->remove(self::GRANT);
         $session->remove(self::PENDING);
 
-        if ($wasUnlocked) {
+        if ($wasUnlocked || $reason === 'timeout') {
             $this->kirby->trigger('grommasdietz.sudo.lock:after', [
                 'user' => $this->user,
                 'reason' => $reason,

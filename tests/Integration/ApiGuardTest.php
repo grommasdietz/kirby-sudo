@@ -113,9 +113,9 @@ final class ApiGuardTest extends SudoTestCase
         $this->signIn();
         $site = $kirby->site();
 
-        self::assertFalse(ApiGuard::changes($site, ['apikey'], ['notes' => 'x']));
-        self::assertFalse(ApiGuard::changes($site, ['apikey'], ['APIKEY' => 'playground-api-key-4711']));
-        self::assertTrue(ApiGuard::changes($site, ['apikey'], ['apikey' => '']));
+        self::assertSame([], ApiGuard::changed($site, ['apikey'], ['notes' => 'x']));
+        self::assertSame([], ApiGuard::changed($site, ['apikey'], ['APIKEY' => 'playground-api-key-4711']));
+        self::assertSame(['apikey'], ApiGuard::changed($site, ['apikey'], ['apikey' => '']));
     }
 
     /** @param array<string, mixed> $input */
