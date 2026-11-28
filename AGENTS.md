@@ -9,6 +9,7 @@
 - **Plugins opt in without a dependency.** Areas declare `'sudo' => true`, routes call `Sudo::ensure()` behind `class_exists()`. Keep both contracts stable.
 - Keep `docs/usage/security.md` accurate whenever protection behavior changes, including its limits.
 - Playground fixtures in `playground/site/**` and `playground/content/vault/` back the integration and browser tests. Change them together with the tests.
+- While the repository is private, CI stays off and both verify commands run locally before every merge. Versions stay below `1.0.0` until the plugin is complete. See [Releasing](docs/maintenance/workflow.md#before-the-public-release).
 
 ## References
 

@@ -14,6 +14,31 @@ The release job uses the Grommas Dietz GitHub App so it can write the release co
 
 ---
 
+## Before the public release
+
+The repository stays private until the plugin is published, and its Actions minutes are limited. Until then:
+
+- Run `composer run verify` and `pnpm run verify` locally before every merge. A pull request is ready only when both pass.
+- Keep the CI workflow disabled in the repository settings or with `gh workflow disable CI`, so that merges neither use minutes nor start a release. Enable it again with `gh workflow enable CI` once the repository is public.
+
+## Versions before 1.0.0
+
+Kirby Sudo is released as `0.x` until it is complete. Semantic Release starts at `1.0.0` in a repository without tags, so the first version is tagged by hand when a site needs a release:
+
+```bash
+git switch main && git pull
+composer run verify && pnpm run verify
+git tag v0.1.0
+git push origin v0.1.0
+gh release create v0.1.0 --title v0.1.0 --generate-notes --prerelease
+```
+
+`composer.json` and `package.json` already contain `0.1.0`. From this tag on, Semantic Release continues in `0.x`: a `fix` releases `0.1.1` and a `feat` releases `0.2.0`. The first breaking change, a `feat!:` commit or a `BREAKING CHANGE:` footer, releases `1.0.0`. Use it deliberately for the finished version.
+
+Sites install a tagged version with Composer. Until a site needs a release, install the local checkout through a Composer path repository, as the staging site does.
+
+---
+
 ## Installation and archives
 
 The boilerplate itself intentionally exports its complete setup surface. During repository cleanup, `tools/cleanup-template.php --apply` replaces `.gitattributes` with the runtime-only policy described below.
