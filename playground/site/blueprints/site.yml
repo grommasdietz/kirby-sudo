@@ -10,7 +10,9 @@ fields:
     type: textarea
     label: Notes
     buttons: false
+  # The same key in every language of a multi-language site.
   apikey:
     type: text
     label: API key
+    translate: false
     sudo: true

@@ -6,6 +6,7 @@ namespace GrommasDietz\Sudo\Tests\Integration;
 
 use GrommasDietz\Sudo\Exception\SudoRequiredException;
 use GrommasDietz\Sudo\Guard\ApiGuard;
+use GrommasDietz\Sudo\Sudo;
 use GrommasDietz\Sudo\Tests\Support\SudoTestCase;
 use Kirby\Api\Api;
 
@@ -70,6 +71,54 @@ final class ApiGuardTest extends SudoTestCase
         }
 
         $this->addToAssertionCount(5);
+    }
+
+    public function testFilesAndAccountsOfProtectedModelsNeedSudoMode(): void
+    {
+        $client = null;
+
+        foreach (['pages/vault/files/codes.csv', 'pages/about/files/passport.csv', 'users/client'] as $path) {
+            $kirby = $this->boot(props: ['path' => 'api/' . $path]);
+            $this->signIn();
+            $client = $kirby->impersonate('kirby', fn () => $kirby->users()->create([
+                'id' => 'client',
+                'email' => 'client@example.invalid',
+                'role' => 'client',
+            ]));
+
+            $this->assertRefused($kirby->api());
+        }
+
+        self::assertSame('client', $client?->id());
+    }
+
+    public function testAStrictPageNeedsItsOwnUnlockInSudoMode(): void
+    {
+        $kirby = $this->boot(props: ['path' => 'api/pages/contract/files/terms.csv']);
+        $sudo = $this->unlock($this->signIn());
+
+        $this->assertRefused($kirby->api());
+
+        $sudo->unlock('password', self::PASSWORD, ['page:contract']);
+        ApiGuard::check($kirby->api());
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testBasicAuthCannotHoldSudoMode(): void
+    {
+        // Routes that need no sudo mode stay open for basic auth.
+        foreach (['pages/vault' => 423, 'pages/about' => 200] as $path => $status) {
+            $kirby = $this->boot(props: [
+                'path' => 'api/' . $path,
+                'options' => ['api' => ['basicAuth' => true, 'allowInsecure' => true]],
+                'request' => ['auth' => 'Basic ' . base64_encode('admin@kirby-sudo.test:playwright')],
+            ]);
+
+            self::assertSame('basic', $kirby->auth()->type());
+            self::assertNull(Sudo::current());
+            self::assertSame($status, $this->api($path)['code'], $path);
+        }
     }
 
     public function testImpersonatingCodeIsNotGuarded(): void

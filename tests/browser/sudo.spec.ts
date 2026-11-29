@@ -223,15 +223,16 @@ test.describe("Sudo mode", () => {
     // and stay gone while the server-rendered locked view is still in flight.
     let sendLock!: () => void;
     const pendingLock = new Promise<void>(resolve => { sendLock = resolve; });
+    // The Panel may abort a held request, and an aborted route cannot continue.
     await page.route(/\/api\/sudo\/lock(?:\?|$)/, async route => {
       await pendingLock;
-      await route.continue();
+      await route.continue().catch(() => {});
     }, { times: 1 });
     let sendView!: () => void;
     const pendingView = new Promise<void>(resolve => { sendView = resolve; });
     await page.route("**/panel/reports/costs?**", async route => {
       await pendingView;
-      await route.continue();
+      await route.continue().catch(() => {});
     }, { times: 1 });
     try {
       await menuButton(page).click();

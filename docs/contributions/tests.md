@@ -37,11 +37,28 @@ composer test -- --filter ExampleTest
 
 Root tests load only `vendor/autoload.php`. They do not fall back to `playground/vendor`. Use `tests/TestCase.php` and `tests/Support/TestEnvironment.php` to boot Kirby against deterministic playground roots.
 
+`RouteActionsTest` refuses static closures as route actions, because Kirby binds every route action to an object.
+
+Integration tests extend `tests/Support/SudoTestCase.php`. It boots the playground with temporary content, accounts and sessions and loads the `playground-areas` fixture plugin, so the tests see the same areas, blueprints and content as the browser. `request()`, `panel()` and `api()` send a request through Kirby's own Panel router or API with the Panel's CSRF token. Use them to check what Kirby actually returns, as Kirby marks the view props that the guard redacts `@unstable`. See the [playground](./playground.md) for the fixtures.
+
+`TranslationContractTest` keeps every language in line with the English keys and placeholders, and `TranslationUsageTest` checks that every key in use exists and that every key is in use.
+
 Coverage requires Xdebug or PCOV:
 
 ```bash
 composer test:coverage
 ```
+
+### Kirby compatibility
+
+The compatibility suite runs the tests of the contract with Kirby, listed in `phpunit.compat.xml.dist`, against the minimum supported Kirby version and the latest version that `^6.0` allows. Each run installs its Kirby version in an isolated copy under `build/compatibility/` and leaves `vendor/` untouched:
+
+```bash
+composer test:kirby
+sh tools/kirby-compat.sh 6.0.0
+```
+
+CI runs both once the workflow is enabled. Run them before a release and after Kirby publishes a new version, as the guards depend on view props that Kirby marks `@unstable`.
 
 ---
 
@@ -112,4 +129,4 @@ The archive check verifies runtime files and excludes development state. It also
 
 ---
 
-Next: Continue with [Documentation](./documentation.md)
+Next: Continue with [Playground](./playground.md)

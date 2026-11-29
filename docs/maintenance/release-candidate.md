@@ -22,6 +22,7 @@ Use this checklist after automated checks pass.
 ## Acceptance and security
 
 - [ ] Fast smoke, unit, integration, bundle, and browser tests pass
+- [ ] `composer test:kirby` passes against the minimum and the latest Kirby version that `^6.0` allows
 - [ ] Documentation links and documented commands pass verification
 - [ ] Third-party notices are current
 - [ ] No one-time setup files or placeholder identifiers remain

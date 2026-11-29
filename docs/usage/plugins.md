@@ -136,6 +136,8 @@ use GrommasDietz\Sudo\Sudo;
 
 `Sudo::ensure()` extends sudo mode, or throws `SudoRequiredException`, which Kirby's API returns as a JSON error with status `423` and the key `error.grommasdietz.sudo.required`. Call it before a `try` block that turns exceptions into the plugin's own error responses, so the status stays `423`. Use `Sudo::active()` for a boolean instead, for example to leave values out rather than refuse the request.
 
+Declare the action with `function` or `fn`, not as a `static` closure. Kirby binds API route actions to its API object, and a static closure cannot be bound, so the route fails before its action runs.
+
 With an area ID, both follow how the site protects that area. When the area needs no sudo mode, `Sudo::active('reports')` is `true` and `Sudo::ensure('reports')` passes.
 
 ## PHP reference

@@ -8,6 +8,7 @@ When contributing, start with the setup steps, run the relevant tests, and keep 
 - [Structure](./structure.md)
 - [Workflow](./workflow.md)
 - [Tests](./tests.md)
+- [Playground](./playground.md)
 - [Documentation](./documentation.md)
 
 ---

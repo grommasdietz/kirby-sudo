@@ -23,25 +23,13 @@ The repository stays private until the plugin is published, and its Actions minu
 
 ## Versions before 1.0.0
 
-Kirby Sudo is released as `0.x` until it is complete. Semantic Release starts at `1.0.0` in a repository without tags, so the first version is tagged by hand when a site needs a release:
-
-```bash
-git switch main && git pull
-composer run verify && pnpm run verify
-git tag v0.1.0
-git push origin v0.1.0
-gh release create v0.1.0 --title v0.1.0 --generate-notes --prerelease
-```
-
-`composer.json` and `package.json` already contain `0.1.0`. From this tag on, Semantic Release continues in `0.x`: a `fix` releases `0.1.1` and a `feat` releases `0.2.0`. The first breaking change, a `feat!:` commit or a `BREAKING CHANGE:` footer, releases `1.0.0`. Use it deliberately for the finished version.
+Kirby Sudo is released as `0.x` until it is complete. Semantic Release starts at `1.0.0` in a repository without tags, so the first version, `v0.1.0`, was tagged by hand. From that tag on, Semantic Release continues in `0.x`: a `fix` releases the next patch version and a `feat` the next minor version. The first breaking change, a `feat!:` commit or a `BREAKING CHANGE:` footer, releases `1.0.0`. Use it deliberately for the finished version.
 
 Sites install a tagged version with Composer. Use a Composer path repository to test a local checkout before a release.
 
 ---
 
 ## Installation and archives
-
-The boilerplate itself intentionally exports its complete setup surface. During repository cleanup, `tools/cleanup-template.php --apply` replaces `.gitattributes` with the runtime-only policy described below.
 
 For dependency-free plugins, the source ZIP generated automatically for the GitHub tag is the manual installation archive. Do not upload another copy through Actions.
 

@@ -1,0 +1,10 @@
+title: Client
+
+# Every account with this role needs sudo mode, in the users area and in
+# the API. Create one in the Panel to try it.
+sudo: true
+
+fields:
+  notes:
+    type: textarea
+    label: Notes

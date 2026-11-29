@@ -1,0 +1,10 @@
+title: About
+
+fields:
+  text:
+    type: textarea
+    label: Text
+  # The passport file is protected by its own blueprint.
+  files:
+    type: filelist
+    label: Files

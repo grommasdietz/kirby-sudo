@@ -64,5 +64,3 @@ pnpm dev
 ---
 
 Next: Continue with [Structure](./structure.md)
-
-The current Kirby test core pins Symfony YAML 7.4.21. Development dependencies temporarily install the patched 7.4.23 as that version until Kirby updates the pin. Advisory protection remains enabled. This alias is confined to development and playground manifests.

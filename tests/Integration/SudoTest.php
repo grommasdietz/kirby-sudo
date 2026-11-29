@@ -10,6 +10,7 @@ use GrommasDietz\Sudo\MenuButton;
 use GrommasDietz\Sudo\Sudo;
 use GrommasDietz\Sudo\Tests\Support\SudoTestCase;
 use Kirby\Cms\User;
+use Kirby\Email\Email;
 use Kirby\Toolkit\Totp;
 
 final class SudoTest extends SudoTestCase
@@ -110,6 +111,73 @@ final class SudoTest extends SudoTestCase
 
         self::assertTrue($sudo->unlocked());
         self::assertNull($this->kirby->auth()->session()->get(Sudo::PENDING));
+    }
+
+    public function testAnEmailCodeUnlocksAndCountsAgainstTheRateLimit(): void
+    {
+        $this->boot(['methods' => ['email', 'password']], [
+            'options' => ['auth' => ['challenge' => ['email' => ['from' => 'noreply@example.invalid']]]],
+        ]);
+        $user = $this->signIn();
+        $sudo = Sudo::for($user);
+        Email::$debug = true;
+        Email::$emails = [];
+
+        try {
+            // A site that lists the email code accepts it from every user.
+            self::assertSame(['email', 'password'], $sudo->methods());
+            self::assertSame(['method' => 'email'], $sudo->begin('email'));
+
+            self::assertCount(1, Email::$emails);
+            self::assertSame(1, preg_match('~\b(\d{3}) (\d{3})\b~', Email::$emails[0]->body()->text(), $code));
+            // Like Kirby's login, every sent code counts.
+            self::assertSame(1, $this->kirby->auth()->limits()->log()['by-email']['sudo@example.invalid']['trials'] ?? null);
+
+            try {
+                $sudo->unlock('email', '000000' === $code[1] . $code[2] ? '111111' : '000000');
+                self::fail('A wrong code must not unlock sudo mode.');
+            } catch (VerificationException $exception) {
+                self::assertSame(403, $exception->getHttpCode());
+            }
+
+            // The code stays valid for a retry, with or without its space.
+            $sudo->unlock('email', $code[1] . ' ' . $code[2]);
+            self::assertTrue($sudo->unlocked());
+        } finally {
+            Email::$debug = false;
+            Email::$emails = [];
+        }
+    }
+
+    public function testTheSharedRateLimitStopsFurtherAttempts(): void
+    {
+        $this->boot(props: ['options' => ['auth' => ['trials' => 2]]]);
+        $user = $this->signIn();
+        $user->updateSecret('totp', (new Totp())->secret());
+        $sudo = Sudo::for($user);
+
+        foreach ([1, 2] as $attempt) {
+            try {
+                $sudo->unlock('password', 'TEST-wrong-password-' . $attempt);
+            } catch (VerificationException $exception) {
+                self::assertSame(403, $exception->getHttpCode());
+            }
+        }
+
+        // The right password does not help once the limit is reached.
+        foreach ([fn () => $sudo->unlock('password', self::PASSWORD), fn () => $sudo->begin('totp')] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A blocked account must not verify.');
+            } catch (VerificationException $exception) {
+                self::assertSame(429, $exception->getHttpCode());
+                self::assertSame('error.grommasdietz.sudo.rateLimited', $exception->getKey());
+            }
+        }
+
+        self::assertFalse($sudo->unlocked());
+        // Never a 401: the user stays signed in.
+        self::assertSame($user->id(), $this->kirby->user()?->id());
     }
 
     public function testUnconfiguredMethodsAreRefused(): void
@@ -259,6 +327,13 @@ final class SudoTest extends SudoTestCase
         $sudo->lock();
 
         self::assertSame(['unlock:password', 'lock:timeout'], $events);
+
+        $sudo = $this->unlock($user);
+        $sudo->lock();
+        $this->unlock($user);
+        $user->logout($session);
+
+        self::assertSame(['unlock:password', 'lock:timeout', 'unlock:password', 'lock:manual', 'unlock:password', 'lock:logout'], $events);
     }
 
     public function testLogoutEndsSudoMode(): void
@@ -271,6 +346,13 @@ final class SudoTest extends SudoTestCase
         $user->logout($session);
 
         self::assertNull($session->get(Sudo::GRANT));
+    }
+
+    public function testTimeoutHasAnUpperLimit(): void
+    {
+        $this->boot(['timeout' => 86400]);
+
+        self::assertSame(Sudo::MAX_TIMEOUT, Sudo::for($this->signIn())->timeout());
     }
 
     public function testMenuOptionAndButton(): void
