@@ -3,6 +3,10 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## 0.4.1 (2026-11-29)
+
+- Locked statistics show their labels and lock icons with the values hidden. Locked tables keep their headers, and locked tables and lists show a single translated message in place of placeholder rows.
+
 ## 0.4.0 (2026-11-29)
 
 - Protected areas can retain their tabs, tables, lists and statistics while locked. On relock, the Panel discards the old values and shows the safe layout immediately.

@@ -1,6 +1,6 @@
 {
   "name": "kirby-sudo",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Sudo mode for the Kirby Panel: confirm it is you with a passkey, authenticator code or password to unlock protected content",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
