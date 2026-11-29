@@ -22,9 +22,9 @@ return [
 | `methods` | `['webauthn', 'totp', 'password']` | Verification methods in order of preference. Use Kirby challenge types such as `webauthn`, `totp` or `email`, and `password`. A challenge must also be enabled in Kirby's `auth.challenges` option |
 | `timeout` | `300` | Seconds without activity until sudo mode ends, between 30 and 3600 |
 | `areas` | `[]` | Panel areas that need sudo mode, such as `['users', 'system']`. See [areas](#areas) |
-| `api` | `[]` | API paths that need sudo mode, relative to the API slug. `*` matches across slashes, so `users/*` covers every route below a user |
+| `api` | `[]` | API paths that need sudo mode. See [API paths](#api-paths) |
 | `credentials` | `true` | Adding passkeys or authenticator apps and changing the email address or password need sudo mode. See [credentials](#credentials) |
-| `menu` | `true` | Adds the lock button above Log out in the Panel menu |
+| `menu` | `true` | Adds the lock button above Log out in the Panel menu. See [menu button](#menu-button) |
 
 Custom challenges from plugins work as well: their type in `methods` asks for a code.
 
@@ -32,7 +32,16 @@ The `email` method sends Kirby's own login email with the code. A site that list
 
 ## Blueprints
 
-Protect a whole page, the site, a user or a file with a top-level `sudo: true` in its blueprint:
+The `sudo` key protects a page, the site, a user or a file at the top level of its blueprint, and a single field on the field itself. It takes one of two values:
+
+| Value | Protects |
+| --- | --- |
+| `true` | Until sudo mode ends. One unlock opens everything protected with `true` |
+| `strict` | Until the user leaves. See [strict unlocks](#strict-unlocks) |
+
+Kirby ignores the key when the plugin is not installed.
+
+### Pages, the site, users and files
 
 ```yaml
 # site/blueprints/pages/contract.yml
@@ -40,9 +49,9 @@ title: Contract
 sudo: true
 ```
 
-Files of a protected page, user or the site are protected too.
+The files of a protected page, user or site are protected too. A user blueprint protects every user of its role.
 
-Protect single fields with `sudo: true`:
+### Fields
 
 ```yaml
 # site/blueprints/site.yml
@@ -52,7 +61,7 @@ fields:
     sudo: true
 ```
 
-The field option applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field. Both keys also accept `strict`, see [strict unlocks](#strict-unlocks). Kirby ignores them when the plugin is not installed.
+The key applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field.
 
 ### Unlock button
 
@@ -78,29 +87,40 @@ The `areas` option protects any Panel area by its ID, including Kirby's own: `si
 ],
 ```
 
-An area needs sudo mode in one of two modes:
+In every mode, the area's dialogs, drawers, dropdowns and searches need sudo mode. Area modes apply to Panel routes. When a plugin's own API routes return protected data and do not check sudo mode themselves, add their paths to [`api`](#api-paths).
+
+### Area modes
+
+An area is locked in one of two modes:
 
 | Mode | While locked |
 | --- | --- |
 | `'area'` | The whole area shows a locked view. This works for every area |
-| `'values'` | The area stays open, so users can find their way first. The plugin hides its values until they unlock. Only plugins that support it can use it |
+| `'values'` | The area stays open, so users can find their way first. The plugin hides its values until they unlock |
 
-A plugin with built-in support declares its own mode, so it needs no entry here. Listing such an area keeps its mode, and a listed area without one is locked as a whole. A map changes what the plugin declares:
+A plugin with built-in support declares its own mode, so its area needs no entry here. A listed area keeps the mode its plugin declares, and is locked as a whole when the plugin declares none.
+
+### Overriding a plugin
+
+A map with the area ID as key replaces what the plugin declares:
 
 ```php
 'grommasdietz.sudo' => [
     'areas' => [
-        'users',                            // lock the whole area
-        'reports' => 'area',                // lock the whole area, also when the plugin uses `values`
-        'banking' => ['strict' => true],    // keep the plugin's mode, ask again on every visit
+        'users',                            // the plugin's mode, or the whole area
+        'reports' => 'area',                // the whole area, also when the plugin uses `values`
+        'banking' => ['strict' => true],    // the plugin's mode, with a strict unlock
         'notes'   => false,                 // no sudo mode
     ],
 ],
 ```
 
-An array sets `mode` and `strict`. A key it leaves out keeps the plugin's own choice. `true` means `'area'`.
-
-In both modes, the area's dialogs, drawers, dropdowns and searches need sudo mode. Area modes apply to Panel routes. When a plugin's own API routes return protected data and do not check sudo mode themselves, add their paths to `api`.
+| Value | Effect |
+| --- | --- |
+| `'area'` or `true` | Locks the whole area |
+| `'values'` | Locks only the values. A plugin without support for it still shows them in its views, so use `'area'` there |
+| `['mode' => …, 'strict' => …]` | Sets the mode, the [strict unlock](#strict-unlocks) or both. A key it leaves out keeps the plugin's choice |
+| `false` | Needs no sudo mode |
 
 ### Areas from other plugins
 
@@ -155,7 +175,9 @@ A verification in a strict view, from its placeholder, the view button or the me
 
 ## API paths
 
-Kirby Sudo already guards the API routes of protected models and fields. Use the `api` option for anything else. With the [KQL plugin](https://github.com/getkirby/kql) installed, add `query`, as a query can read any content:
+Kirby Sudo already guards the API routes of protected models and fields. Use the `api` option for anything else. Paths are relative to the API slug, and `*` matches across slashes, so `users/*` covers every route below a user.
+
+With the [KQL plugin](https://github.com/getkirby/kql) installed, add `query`, as a query can read any content:
 
 ```php
 'grommasdietz.sudo' => [
@@ -168,6 +190,27 @@ Kirby Sudo already guards the API routes of protected models and fields. Use the
 Kirby confirms the user before a passkey or authenticator app is removed and before a password is replaced, but not before one is added. Someone at an unlocked computer could otherwise add their own passkey and then pass sudo mode with it. So the security drawers of the account and of users, the email and password dialogs and the matching API routes need sudo mode.
 
 A user with a password unlocks with it and then adds a passkey. On a site where users sign in with an email code only, add `email` to `methods`, so that these users can unlock too.
+
+## Menu button
+
+Kirby Sudo adds **Unlock** above Log out in the Panel menu. While unlocked, it counts down and offers **Lock**. A custom `panel.menu` option places it with `Sudo::menuButton()`:
+
+```php
+use GrommasDietz\Sudo\Sudo;
+
+return [
+    'panel.menu' => fn () => [
+        'site',
+        'users',
+        'sudo' => Sudo::menuButton(),
+        'system',
+    ],
+];
+```
+
+Any other Kirby button opens the unlock dialog with `dialog: 'sudo'`.
+
+With `'menu' => false`, the menu has no button. Locked views and fields then show their own Unlock button, and views with protected fields offer Lock in their header. Plugin areas in `values` mode may unlock through the menu button only, so check them before turning it off.
 
 ## Hooks
 

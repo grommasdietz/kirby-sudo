@@ -8,18 +8,21 @@ A plugin can protect its own Panel area, API routes and views with Kirby Sudo. K
 }
 ```
 
-Four steps cover most plugins:
+## Choose a mode
 
-1. [Declare the area](#declare-the-area) with `'sudo'`.
-2. [Keep the values on the server](#keep-the-values-on-the-server) while the area is locked.
-3. [Show the layout while locked](#show-the-layout-while-locked) with Kirby's own components.
-4. [Guard the API routes](#guard-the-api-routes) that return or change protected data.
+An area is locked in one of two modes. The mode decides what users see while locked and how much the plugin does itself:
 
-Dialogs, drawers, dropdowns and searches of the area need sudo mode without further work.
+| | `'area'` | `'values'` |
+| --- | --- | --- |
+| While locked | Kirby Sudo shows a locked view instead of each view of the area | The views stay open with their tabs, labels and tables, so users can find their way first |
+| Dialogs, drawers, dropdowns and searches | Need sudo mode | Need sudo mode |
+| The plugin | [Declares the area](#declare-the-area) and [guards its API routes](#guard-the-api-routes) | Does the same, then [keeps the values on the server](#keep-the-values-on-the-server) and [shows its layout while locked](#show-the-layout-while-locked) |
+
+Start with `'area'`. It needs no changes to views. Use `'values'` when users should see the structure of a view before they unlock, such as the tabs and columns of an accounting area.
 
 ## Declare the area
 
-Add `'sudo'` to the area definition. Kirby ignores the key without Kirby Sudo.
+Add `sudo` to the area definition. Kirby ignores the key without Kirby Sudo.
 
 ```php
 'areas' => [
@@ -31,85 +34,15 @@ Add `'sudo'` to the area definition. Kirby ignores the key without Kirby Sudo.
 ],
 ```
 
-| Value | While locked |
-| --- | --- |
-| `true` or `'area'` | Kirby Sudo locks every Panel route of the area: views, dialogs, drawers, dropdowns and searches. The plugin needs no other changes |
-| `'values'` | The views stay open with their tabs and labels, so users can find their way first. The plugin hides the values itself |
-| `['mode' => 'values', 'strict' => true]` | The given mode, and a new unlock on every visit |
+`sudo` takes the mode, `'area'` or `'values'`. `true` is the same as `'area'`.
 
-The value is the plugin's default. Sites change it with the [`areas` option](./configuration.md#areas), for example to lock the whole area or to turn sudo mode off for it. Pass the area ID to `Sudo::active()` and `Sudo::ensure()`, so that the plugin follows the site's choice.
-
-`'area'` mode is the simplest choice and works without the next two steps. Use `'values'` when users should see the structure of a view before they unlock.
-
-## Keep the values on the server
-
-In `values` mode, the view's own action decides what reaches the Panel. While the area is locked, return only the props the layout needs and pass `sudoLocked`:
+To ask again on every visit, also in sudo mode, pass the mode and `strict` in an array. The strict unlock ends as soon as the user leaves the area. See [strict unlocks](./configuration.md#strict-unlocks).
 
 ```php
-use GrommasDietz\Sudo\Sudo;
-
-'views' => [[
-    'pattern' => 'reports/(:any)',
-    'action'  => function (string $tab) {
-        // Safe to show while locked: no values, counts or names.
-        $layout = ['tab' => $tab];
-
-        if (class_exists(Sudo::class) && Sudo::active('reports') === false) {
-            return [
-                'component' => 'k-reports-view',
-                'props'     => [...$layout, 'sudoLocked' => true],
-            ];
-        }
-
-        return [
-            'component' => 'k-reports-view',
-            'props'     => [...$layout, 'sudoLayout' => $layout, 'rows' => loadReports($tab)],
-        ];
-    },
-]],
+'sudo' => ['mode' => 'values', 'strict' => true],
 ```
 
-| Prop | Purpose |
-| --- | --- |
-| `sudoLocked` | Tells the view to render its layout without values |
-| `sudoLayout` | The props that are safe while locked, such as the tab, labels and permissions. When the user locks, the Panel renders the same component with only these props and `sudoLocked` right away, until the server sends the locked view |
-
-`Sudo::active('reports')` is `true` in sudo mode, and also when the site does not protect the area, so the plugin shows its values. Kirby Sudo marks the area's views with `sudo: true`, and the Panel reloads them when sudo mode starts or ends.
-
-## Show the layout while locked
-
-The view keeps its own component and replaces only the values. Kirby Sudo offers three components that stand in for Kirby's own:
-
-```html
-<k-section :label="$t('reports.revenue')">
-  <k-sudo-locked-stats v-if="sudoLocked" :labels="stats.map(({ label }) => label)" />
-  <k-stats v-else :reports="stats" />
-</k-section>
-
-<k-section :label="$t('reports.invoices')">
-  <k-sudo-locked-table v-if="sudoLocked" :columns="columns" />
-  <k-table v-else :columns="columns" :rows="rows" />
-</k-section>
-```
-
-| Component | Instead of | Shows |
-| --- | --- | --- |
-| `k-sudo-locked-stats` | `k-stats` | The stat labels with a lock icon. Prop `labels` |
-| `k-sudo-locked-table` | `k-table` | The table headers and a locked message. Prop `columns`, the same as the real table's |
-| `k-sudo-locked-list` | `k-items` or any list | Kirby's empty state with a locked message |
-
-While `sudoLocked` is true, also skip API requests that load values, and hide buttons that open protected dialogs or drawers.
-
-The Panel menu button offers **Unlock** on a view with `sudoLocked`, also when only the strict unlock of the area is missing. A site can turn that button off with `'menu' => false`. Add the view button for that case:
-
-```html
-<k-header>
-  Reports
-  <template v-if="sudoLocked && !$sudo.state.menu" #buttons>
-    <k-sudo-view-button />
-  </template>
-</k-header>
-```
+The plugin's value is a default. Sites change it with the [`areas` option](./configuration.md#overriding-a-plugin), for example to lock the whole area, to make it strict or to turn sudo mode off for it. Pass the area ID to `Sudo::active()` and `Sudo::ensure()`, so that the plugin follows the site's choice.
 
 ## Guard the API routes
 
@@ -140,6 +73,94 @@ Declare the action with `function` or `fn`, not as a `static` closure. Kirby bin
 
 With an area ID, both follow how the site protects that area. When the area needs no sudo mode, `Sudo::active('reports')` is `true` and `Sudo::ensure('reports')` passes.
 
+## Values mode
+
+In `values` mode, Kirby Sudo leaves the area's views open, and the plugin decides what they show while locked. This takes two steps: the view's action leaves the values out, and the view's component shows its layout without them.
+
+### Keep the values on the server
+
+The view's action decides what reaches the Panel. While the area is locked, return only the props the layout needs and pass `sudoLocked`. Once unlocked, pass the same layout props as `sudoLayout`, next to the values:
+
+```php
+use GrommasDietz\Sudo\Sudo;
+
+'views' => [[
+    'pattern' => 'reports/(:any)',
+    'action'  => function (string $tab) {
+        // Safe to show while locked: no values, counts or names.
+        $layout = ['tab' => $tab];
+
+        if (class_exists(Sudo::class) && Sudo::active('reports') === false) {
+            return [
+                'component' => 'k-reports-view',
+                'props'     => [...$layout, 'sudoLocked' => true],
+            ];
+        }
+
+        return [
+            'component' => 'k-reports-view',
+            'props'     => [...$layout, 'sudoLayout' => $layout, 'rows' => loadReports($tab)],
+        ];
+    },
+]],
+```
+
+| Prop | Sent | Purpose |
+| --- | --- | --- |
+| `sudoLocked` | While locked | Tells the view to render its layout without values |
+| `sudoLayout` | While unlocked | The props that are safe while locked, such as the tab, labels and permissions. When the user locks, the Panel renders the same component with only these props and `sudoLocked` right away, until the server sends the locked view |
+
+`Sudo::active('reports')` is `true` in sudo mode, and also when the site does not protect the area, so the plugin shows its values.
+
+### Show the layout while locked
+
+The view keeps its own component and replaces only the values. Kirby Sudo offers three components that stand in for Kirby's own:
+
+```html
+<k-section :label="$t('reports.revenue')">
+  <k-sudo-locked-stats v-if="sudoLocked" :labels="stats.map(({ label }) => label)" />
+  <k-stats v-else :reports="stats" />
+</k-section>
+
+<k-section :label="$t('reports.invoices')">
+  <k-sudo-locked-table v-if="sudoLocked" :columns="columns" />
+  <k-table v-else :columns="columns" :rows="rows" />
+</k-section>
+```
+
+| Component | Instead of | Shows |
+| --- | --- | --- |
+| `k-sudo-locked-stats` | `k-stats` | The stat labels with a lock icon. Prop `labels` |
+| `k-sudo-locked-table` | `k-table` | The table headers and a locked message. Prop `columns`, the same as the real table's |
+| `k-sudo-locked-list` | `k-items` or any list | Kirby's empty state with a locked message |
+
+For any other part, `k-sudo-locked` shows a locked message with an Unlock button and emits `unlocked`:
+
+```html
+<k-sudo-locked v-if="sudoLocked" text="Confirm it is you to see the balance." inline />
+```
+
+While `sudoLocked` is true, also skip API requests that load values, and hide buttons that open protected dialogs or drawers. These components only change what the Panel shows. The server must still keep the data back with `Sudo::active()` or `Sudo::ensure()`.
+
+The Panel menu button offers **Unlock** on a view with `sudoLocked`, also when only the strict unlock of the area is missing. A site can turn that button off with `'menu' => false`. Add the view button for that case:
+
+```html
+<k-header>
+  Reports
+  <template v-if="sudoLocked && !$sudo.state.menu" #buttons>
+    <k-sudo-view-button />
+  </template>
+</k-header>
+```
+
+### Reloading
+
+Kirby Sudo marks the views of `values` areas with the prop `sudo: true`, as it does with every protected response. When sudo mode starts or ends, the Panel reloads such a view. On lock, it drops the old view and props right away, closes protected dialogs and drawers, and requests the view again at the same path and query. A dialog or drawer open above the view also closes, since it can display values from the view.
+
+Kirby keeps a view's component when only its props change. Kirby Sudo mounts the component again in both directions, so a view can set up its state once from its props, in `data()` or `mounted()`, without watching `sudoLocked`.
+
+A plugin view outside of a protected area that leaves values out with `Sudo::active()` can set `sudo: true` itself to get the same behavior.
+
 ## PHP reference
 
 | Method | Returns |
@@ -168,21 +189,11 @@ Panel code reaches sudo mode as `this.$sudo` in components or as `panel.plugins.
 | `unlock({ path, force })` | Unlocks with the passkey prompt or the dialog, for `path` or the current view. With `force`, also in sudo mode, when a strict unlock may be missing. Resolves to `true` once unlocked |
 | `lock()` | Locks right away |
 
-For a protected part that is not a stat, table or list, `k-sudo-locked` is the placeholder of Kirby Sudo's own locked views, with an Unlock button. It emits `unlocked`:
-
-```html
-<k-sudo-locked v-if="sudoLocked" text="Confirm it is you to see the balance." inline />
-```
-
-All components only change what the Panel shows. The server must still keep the data back with `Sudo::active()` or `Sudo::ensure()`.
-
-## Reloading
-
-Views, dialogs and drawers that depend on sudo mode carry the prop `sudo: true`. Kirby Sudo adds it to protected responses and to the views of `values` areas. When sudo mode changes, the Panel reloads such a view. On lock, it drops the old view and props right away, closes protected dialogs and drawers, and requests the view again at the same path and query. A plugin view outside of a protected area that leaves values out with `Sudo::active()` can set the prop itself to get the same behavior.
-
-Kirby keeps a view's component when only its props change. Kirby Sudo mounts the component again in both directions, so a view can set up its state once from its props, in `data()` or `mounted()`, without watching `sudoLocked`.
-
-A dialog or drawer open above a view with `sudo: true` also closes on lock, since it can display values from that view.
+| Component | Use |
+| --- | --- |
+| `k-sudo-locked-stats`, `k-sudo-locked-table`, `k-sudo-locked-list` | Stand-ins for Kirby's stats, tables and lists. See [show the layout while locked](#show-the-layout-while-locked) |
+| `k-sudo-locked` | A locked message with an Unlock button. Emits `unlocked` |
+| `k-sudo-view-button` | Unlock in a view's header. With `action="lock"`, it locks instead |
 
 ---
 

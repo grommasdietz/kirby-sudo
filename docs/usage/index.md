@@ -6,16 +6,24 @@ This protects an open Panel session from someone else at the same computer, and 
 
 ## What can be protected
 
-| Protect | How | While locked |
+| Protect | Set with | While locked |
 | --- | --- | --- |
-| A Panel area | `areas` option, or `'sudo'` in the area definition of a plugin | The area shows a locked view. Plugins in `values` mode keep their tabs, tables and labels and hide only the values |
-| A page, the site, a user or a file | `sudo: true` in its blueprint | Its Panel views and API routes are locked. Files of a protected page, user or site are locked too |
-| A field | `sudo: true` on the field | The field shows a locked placeholder. Its value is not sent to the Panel, and changes to it are refused |
-| Any of these, on every visit | `strict` instead of `true` | Also locked in sudo mode until the user confirms again. Locks again when the user leaves |
-| An API path | `api` option | The API answers `423` |
-| Sign-in credentials | On by default | Adding a passkey or authenticator app and changing the email address or password need sudo mode |
+| A page, the site, a user or a file | [`sudo` in its blueprint](./configuration.md#blueprints) | Its Panel views and API routes are locked. Files of a protected page, user or site are locked too |
+| A field | [`sudo` on the field](./configuration.md#blueprints) | The field shows a locked placeholder. Its value is not sent to the Panel, and changes to it are refused |
+| A Panel area | [`areas` option](./configuration.md#areas), or `sudo` in the area definition of a plugin | The area shows a locked view. Plugins that support it keep their tabs, tables and labels and hide only the values |
+| An API path | [`api` option](./configuration.md#api-paths) | The API answers `423` |
+| Sign-in credentials | [On by default](./configuration.md#credentials) | Adding a passkey or authenticator app and changing the email address or password need sudo mode |
 
-See [configuration](./configuration.md) for the options and examples.
+## Sudo mode and strict unlocks
+
+Each protected page, field or area also has a level. It decides how long one unlock lasts:
+
+| Level | In a blueprint | For an area | One unlock lasts |
+| --- | --- | --- | --- |
+| Sudo mode | `sudo: true` | The default | Until sudo mode ends, and opens everything else at this level as well |
+| Strict | `sudo: strict` | `'strict' => true` | Until the user leaves. Coming back asks again, also in sudo mode |
+
+Most places only need sudo mode. Make the few places strict that should never stay open in the background, such as bank details or contracts. See [strict unlocks](./configuration.md#strict-unlocks).
 
 ## Unlocking
 
@@ -29,7 +37,7 @@ Open the view you need and choose **Unlock** in the Panel menu. A view with lock
 Users unlock with their own Kirby credentials, in this order by default: passkey, authenticator app, password. Only the methods set up in the user's account are offered. Failed attempts count against Kirby's login rate limit but never sign the user out.
 
 > [!IMPORTANT]
-> A user who has none of the configured methods cannot unlock. Kirby's email code is not a default method, because a mail client on the same computer is often open too. Add `email` to the `methods` option to allow it.
+> A user who has none of the configured methods cannot unlock. Kirby's email code is not a default method, because a mail client on the same computer is often open too. Add `email` to the [`methods` option](./configuration.md#options) to allow it.
 
 ## Staying unlocked
 
@@ -37,26 +45,7 @@ Sudo mode lasts five minutes by default. Every click, key press, scroll or touch
 
 Choose **Lock** in the menu to lock right away. The current view hides its protected values at once, and every other tab of the browser follows. Logging out ends sudo mode as well.
 
-## The lock button
-
-The plugin adds the button above Log out. A custom `panel.menu` option can place it elsewhere:
-
-```php
-use GrommasDietz\Sudo\Sudo;
-
-return [
-    'panel.menu' => fn () => [
-        'site',
-        'users',
-        'sudo' => Sudo::menuButton(),
-        'system',
-    ],
-];
-```
-
-Any other Kirby button opens the unlock dialog with `dialog: 'sudo'`.
-
-To hide the menu button, set `'grommasdietz.sudo.menu' => false`. Locked views and fields then show their own Unlock button, and views with protected fields offer Lock in their header. Plugin areas in `values` mode often unlock through the menu button only, so check them before turning it off.
+Sites can change the timeout, and move or hide the menu button. See [configuration](./configuration.md).
 
 ---
 
