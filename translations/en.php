@@ -26,13 +26,9 @@ return [
     'grommasdietz.sudo.method.other' => 'Use another method',
     'grommasdietz.sudo.view.title' => 'Protected content',
     'grommasdietz.sudo.view.text' => 'Confirm it is you to open this.',
-    'grommasdietz.sudo.field.text' => 'Protected. Unlock to view and edit.',
     'grommasdietz.sudo.view.strict' => 'Confirm again that it is you to open this. It locks again when you leave.',
     'grommasdietz.sudo.field.strict' => 'Protected. Confirm again that it is you to view and edit. It locks again when you leave.',
-    'grommasdietz.sudo.section.text' => 'Protected. Unlock to show.',
-    'grommasdietz.sudo.section.strict' => 'Protected. Confirm again that it is you to show. It locks again when you leave.',
     'grommasdietz.sudo.notification.unlocked' => 'Unlocked for {duration}',
-    'grommasdietz.sudo.notification.locked' => 'Protected content is locked',
     'grommasdietz.sudo.notification.timeout' => 'Protected content was locked after inactivity',
 
     'error.grommasdietz.sudo.required' => 'Confirm it is you to continue. Unlock protected content and try again.',

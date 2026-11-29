@@ -80,7 +80,7 @@ final class PanelGuard
 
         if ($protected === false && $fields === []) {
             if ($view && $mode === Protection::VALUES) {
-                return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original(), inPlace: true));
+                return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original()));
             }
 
             return $route;
@@ -190,12 +190,10 @@ final class PanelGuard
     }
 
     /** Marks a response whose content depends on sudo mode. */
-    private static function mark(mixed $result, bool $inPlace = false): mixed
+    private static function mark(mixed $result): mixed
     {
         if ($result instanceof Component) {
-            if ($inPlace === false || ($result->attrs['sudo'] ?? null) !== 'values') {
-                $result->attrs['sudo'] = true;
-            }
+            $result->attrs['sudo'] = true;
 
             return $result;
         }
@@ -203,9 +201,7 @@ final class PanelGuard
         if (is_array($result) && is_string($result['component'] ?? null)) {
             /** @var array<array-key, mixed> $props */
             $props = is_array($result['props'] ?? null) ? $result['props'] : [];
-            if ($inPlace === false || ($props['sudo'] ?? null) !== 'values') {
-                $props['sudo'] = true;
-            }
+            $props['sudo'] = true;
             $result['props'] = $props;
         }
 

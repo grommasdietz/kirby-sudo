@@ -14,7 +14,8 @@
 import { sudo } from "../sudo.js";
 
 /**
- * The header action for protected model fields and area outlines.
+ * The header action for views with protected fields, and for plugin views
+ * when the site turns the menu button off.
  */
 export default {
   inheritAttrs: false,

@@ -194,11 +194,8 @@ function refresh(unlocked, { local }) {
   if (unlocked) reveal();
   else affected = conceal();
 
-  // A view in `values` mode hides its values itself and is not reloaded.
   if (app?.view?.props?.sudo === true) {
     refreshing = app.view.reload();
-    affected = true;
-  } else if (app?.view?.props?.sudo === "values") {
     affected = true;
   }
 

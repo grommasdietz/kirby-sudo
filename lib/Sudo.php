@@ -138,8 +138,8 @@ final class Sudo
 
     /**
      * The strict scope of a Panel area, such as `area:banking`, or null when
-     * the area needs no strict unlock. A plugin view that hides its values in
-     * place compares it with `scopes` in the Panel state.
+     * the area needs no strict unlock. Panel code passes it to
+     * `this.$sudo.allows()`.
      */
     public static function scope(string $area): ?string
     {
@@ -152,47 +152,6 @@ final class Sudo
         $protection = Protection::for($kirby);
 
         return $protection->mode($area) !== null && $protection->strict($area) ? Scope::area($area) : null;
-    }
-
-    /**
-     * The view that a plugin in `values` mode returns while its area is
-     * locked: the area's title, tabs and section labels. The Panel menu
-     * unlocks the view and the plugin can also opt into a header action.
-     *
-     * @param list<array<string, mixed>> $tabs Kirby tabs, such as `['name' => 'clients', 'label' => 'Clients', 'link' => 'office/clients']`
-     * @param list<string|array{label: string, text?: string}> $sections Labels of the active tab's sections
-     * @return array{component: string, title: string, props: array<string, mixed>}
-     */
-    public static function outline(string $title, array $tabs = [], ?string $tab = null, array $sections = [], bool $showUnlock = false): array
-    {
-        $normalized = [];
-
-        foreach ($sections as $section) {
-            $section = is_string($section) ? ['label' => $section] : $section;
-
-            if (is_array($section) && is_string($section['label'] ?? null) && $section['label'] !== '') {
-                $normalized[] = array_filter([
-                    'label' => $section['label'],
-                    'text' => is_string($text = $section['text'] ?? null) ? $text : null,
-                ]);
-            }
-        }
-
-        return [
-            'component' => 'k-sudo-outline-view',
-            'title' => $title,
-            'props' => [
-                'title' => $title,
-                'tabs' => array_values($tabs),
-                'tab' => $tab,
-                'sections' => $normalized,
-                // In sudo mode, only a strict unlock of the area is missing.
-                'strict' => self::current()?->unlocked() === true,
-                'sudo' => true,
-                'sudoLocked' => true,
-                'showUnlock' => $showUnlock,
-            ],
-        ];
     }
 
     /** The lock button, to place it with a custom `panel.menu` option. */
