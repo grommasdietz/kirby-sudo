@@ -51,7 +51,7 @@ use GrommasDietz\Sudo\Sudo;
 ]],
 ```
 
-Declare `'sudo' => 'values'` for the area. When `sudoLocked` is true, skip protected API calls and use layout-only props. The `k-sudo-locked-stats` component takes a list of labels, `k-sudo-locked-table` takes column definitions, and `k-sudo-locked-list` shows a single locked placeholder. Use the columns of the real table so headers and alignment stay in place. The placeholder row reveals no record count.
+Declare `'sudo' => 'values'` for the area. When `sudoLocked` is true, skip protected API calls and use layout-only props. Pass stat labels to `k-sudo-locked-stats` to show them with lock icons. Pass the real column definitions to `k-sudo-locked-table` to keep the headers and alignment. Tables and lists use Kirby's empty state with the same localized locked message.
 
 `sudoLayout` must contain only safe props such as tab names and permissions. On lock, the Panel discards the old component and its props, temporarily renders the same layout with `sudoLocked`, and reloads the view from the server. Keep drawers and API routes protected separately. For areas that only need tab and section labels, `Sudo::outline()` supplies a layout without a header action by default.
 

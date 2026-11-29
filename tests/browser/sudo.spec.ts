@@ -170,8 +170,14 @@ test.describe("Sudo mode", () => {
     await expect(stats).toContainText("Revenue by month");
     await expect(stats).toContainText("Open invoices");
     await expect(stats.locator(".k-icon[data-type=lock]")).toHaveCount(2);
-    await expect(outline.getByRole("columnheader")).toHaveText(["Month", "Total"]);
-    await expect(outline.locator("tbody td")).toHaveText(["—", "—"]);
+    await expect(stats.locator(".k-stat-value")).toHaveCount(0);
+    const table = outline.locator(".k-sudo-locked-table");
+    await expect(table.getByRole("columnheader")).toHaveText(["Month", "Total"]);
+    await expect(table.getByRole("cell")).toHaveText(["Data is locked."]);
+    await expect(table.getByRole("cell")).toHaveAttribute("colspan", "2");
+    const list = outline.locator(".k-sudo-locked-list");
+    await expect(list).toHaveText("Data is locked.");
+    await expect(list.locator(".k-icon[data-type=lock]")).toHaveCount(1);
     await expect(outline.locator(".k-header").getByRole("button", { name: "Unlock" })).toHaveCount(0);
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
     expect(await page.content()).not.toContain("reports-secret-0815");

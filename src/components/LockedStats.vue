@@ -13,7 +13,7 @@ export default {
   },
   computed: {
     placeholders() {
-      return this.labels.map((label) => ({ label, value: "—", icon: "lock" }));
+      return this.labels.map((label) => ({ label, icon: "lock" }));
     },
   },
 };

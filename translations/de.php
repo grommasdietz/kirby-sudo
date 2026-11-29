@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'grommasdietz.sudo' => 'Geschützte Inhalte',
     'grommasdietz.sudo.locked' => 'Gesperrt',
+    'grommasdietz.sudo.dataLocked' => 'Daten sind gesperrt.',
     'grommasdietz.sudo.lock' => 'Sperren',
     'grommasdietz.sudo.unlock' => 'Entsperren',
     'grommasdietz.sudo.unlockWithPasskey' => 'Mit Passkey entsperren',

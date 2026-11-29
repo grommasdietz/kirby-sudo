@@ -14,6 +14,7 @@ panel.plugin("playground/reports", {
           <k-section label="Values">
             <k-sudo-locked-stats v-if="sudoLocked" :labels="labels" />
             <k-sudo-locked-table v-if="sudoLocked" :columns="{ month: { label: 'Month' }, total: { label: 'Total' } }" />
+            <k-sudo-locked-list v-if="sudoLocked" />
             <p v-if="!sudoLocked" class="k-playground-reports-secret">{{ secret }}</p>
           </k-section>
         </k-panel-inside>

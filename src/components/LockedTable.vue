@@ -3,8 +3,9 @@
     class="k-sudo-locked-table"
     :aria-label="$t('grommasdietz.sudo.locked')"
     :columns="headers"
+    :empty="$t('grommasdietz.sudo.dataLocked')"
     :index="false"
-    :rows="[placeholder]"
+    :rows="[]"
   />
 </template>
 
@@ -25,9 +26,6 @@ export default {
           type: "text",
         },
       ]));
-    },
-    placeholder() {
-      return Object.fromEntries(Object.keys(this.headers).map((key) => [key, "—"]));
     },
   },
 };
