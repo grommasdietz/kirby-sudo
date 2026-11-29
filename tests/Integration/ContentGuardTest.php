@@ -44,6 +44,54 @@ final class ContentGuardTest extends SudoTestCase
         $kirby->page('vault')?->update(['code' => 'TEST-attacker']);
     }
 
+    public function testFilesOfProtectedPagesAndProtectedFiles(): void
+    {
+        foreach (['vault/codes.csv', 'about/passport.csv'] as $id) {
+            $kirby = $this->boot();
+            $this->signIn();
+
+            try {
+                $kirby->file($id)?->update(['issuer' => 'TEST-attacker']);
+                self::fail('A locked session must not change ' . $id . '.');
+            } catch (SudoRequiredException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testEveryFieldOfAProtectedAccount(): void
+    {
+        $kirby = $this->boot();
+        $this->signIn();
+        $client = $kirby->impersonate('kirby', fn () => $kirby->users()->create([
+            'email' => 'client@example.invalid',
+            'role' => 'client',
+        ]));
+
+        $this->expectException(SudoRequiredException::class);
+        $client->update(['notes' => 'TEST-attacker']);
+    }
+
+    public function testAStrictPageAndItsFilesNeedTheirOwnUnlockInSudoMode(): void
+    {
+        $kirby = $this->boot();
+        $sudo = $this->unlock($this->signIn());
+
+        foreach ([fn () => $kirby->page('contract')?->update(['terms' => 'TEST-attacker']), fn () => $kirby->file('contract/terms.csv')?->update(['issuer' => 'TEST-attacker'])] as $update) {
+            try {
+                $update();
+                self::fail('Sudo mode alone must not change a strict page or its files.');
+            } catch (SudoRequiredException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        $sudo->unlock('password', self::PASSWORD, ['page:contract']);
+
+        self::assertSame('TEST-terms', $kirby->page('contract')?->update(['terms' => 'TEST-terms'])->terms()->value());
+        self::assertSame('TEST-issuer', $kirby->file('contract/terms.csv')?->update(['issuer' => 'TEST-issuer'])->issuer()->value());
+    }
+
     public function testSudoModeAllowsChanges(): void
     {
         $kirby = $this->boot();
