@@ -3,6 +3,11 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## 0.4.2 (2026-11-29)
+
+- Remount protected Panel views after unlocking so their tabs and records load immediately.
+- Use one integration pattern for areas that keep their layout visible while locked.
+
 ## 0.4.1 (2026-11-29)
 
 - Locked statistics show their labels and lock icons with the values hidden. Locked tables keep their headers, and locked tables and lists show a single translated message in place of placeholder rows.
