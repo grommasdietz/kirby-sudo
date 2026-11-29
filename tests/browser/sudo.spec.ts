@@ -191,6 +191,9 @@ test.describe("Sudo mode", () => {
     await submitPassword(page);
     const secret = page.locator(".k-playground-reports-secret");
     await expect(secret).toHaveText("reports-secret-0815");
+    // The unlocked view mounts afresh, so state it set up while locked is gone.
+    await expect(page.locator(".k-playground-reports-view")).toHaveAttribute("data-mounted", "ready");
+    await expect(page.locator(".k-topbar-breadcrumb")).toContainText("Reports");
 
     // Moving inside the area keeps the strict unlock.
     await page.locator(".k-tabs").getByText("Revenue").click();

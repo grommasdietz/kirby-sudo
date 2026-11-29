@@ -191,11 +191,10 @@ final class StrictTest extends SudoTestCase
         self::assertSame('k-reports-view', $result->component);
         self::assertTrue($result->attrs['sudo']);
 
-        foreach ([[], ['sudo' => 'values']] as $props) {
-            $view = $this->route('reports', fn () => ['component' => 'k-reports-view', 'props' => $props], ['area' => 'reports']);
-            $result = $this->call(PanelGuard::route($view, 'reports', 'GET'));
-            self::assertSame($props['sudo'] ?? true, $result['props']['sudo']);
-        }
+        // The Panel reloads the view when sudo mode starts or ends.
+        $view = $this->route('reports', fn () => ['component' => 'k-reports-view', 'props' => ['sudoLocked' => true]], ['area' => 'reports']);
+        $result = $this->call(PanelGuard::route($view, 'reports', 'GET'));
+        self::assertSame(['sudoLocked' => true, 'sudo' => true], $result['props']);
 
         $dialog = $this->call(PanelGuard::route(
             $this->route('dialogs/reports/export', fn () => ['component' => 'k-export-dialog'], ['area' => 'reports', 'type' => 'dialog']),
@@ -295,27 +294,6 @@ final class StrictTest extends SudoTestCase
         self::assertSame(['page:ledger'], $state['scopes']);
         self::assertArrayNotHasKey('challenge', $routes['sudo/challenge']());
         self::assertTrue($routes['sudo']()['allowed']);
-    }
-
-    public function testTheOutlineOfALockedPluginViewHasNoValues(): void
-    {
-        $this->boot();
-        $user = $this->signIn();
-        $tabs = [['name' => 'clients', 'label' => 'Clients', 'link' => 'office/clients']];
-
-        $outline = Sudo::outline('Office', $tabs, 'clients', ['Clients', ['label' => 'Archive', 'text' => 'Locked'], '', ['text' => 'x']]);
-
-        self::assertSame('k-sudo-outline-view', $outline['component']);
-        self::assertSame('Office', $outline['title']);
-        self::assertSame($tabs, $outline['props']['tabs']);
-        self::assertSame('clients', $outline['props']['tab']);
-        self::assertSame([['label' => 'Clients'], ['label' => 'Archive', 'text' => 'Locked']], $outline['props']['sections']);
-        self::assertFalse($outline['props']['strict']);
-        self::assertTrue($outline['props']['sudo']);
-
-        // In sudo mode, the outline of a strict area asks again.
-        $this->unlock($user);
-        self::assertTrue(Sudo::outline('Office')['props']['strict']);
     }
 
     public function testTheViewButtonOnlyShowsWhileAFieldIsLocked(): void

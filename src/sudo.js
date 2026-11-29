@@ -164,15 +164,38 @@ function conceal() {
   return affected || protectedView;
 }
 
+/**
+ * Lets the unlocked view mount afresh. Kirby keys the view by its component
+ * only, so the server's answer would patch the locked plugin view in place.
+ * A component that read its locked props once, in `data()` or `mounted()`,
+ * would then keep that state, for example a setup screen instead of its
+ * records. Until the answer arrives, `k-sudo-area-layout` shows the same
+ * locked layout, with the same title and breadcrumb.
+ */
+function reveal() {
+  const view = panel()?.view;
+  const props = view?.props;
+  if (props?.sudo !== true || props.sudoLocked !== true) return;
+  if (view.component === "k-sudo-area-layout") return;
+
+  const layout = { ...props };
+  delete layout.sudo;
+  delete layout.sudoLocked;
+  view.set({
+    ...view.state(),
+    component: "k-sudo-area-layout",
+    props: { sudo: true, sudoLocked: true, view: view.component, layout },
+  });
+}
+
 function refresh(unlocked, { local }) {
   const app = panel();
-  let affected = !unlocked && conceal();
+  let affected = false;
+  if (unlocked) reveal();
+  else affected = conceal();
 
-  // A view in `values` mode hides its values itself and is not reloaded.
   if (app?.view?.props?.sudo === true) {
     refreshing = app.view.reload();
-    affected = true;
-  } else if (app?.view?.props?.sudo === "values") {
     affected = true;
   }
 

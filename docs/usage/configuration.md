@@ -1,16 +1,16 @@
 # Configuration
 
-Set the options in `site/config/config.php`:
+Set the options in `site/config/config.php`. Every option is optional, and these are the defaults:
 
 ```php
 return [
     'grommasdietz.sudo' => [
-        'methods' => ['webauthn', 'totp', 'password'],
-        'timeout' => 300,
-        'areas'   => ['users', 'system'],
-        'api'     => [],
+        'methods'     => ['webauthn', 'totp', 'password'],
+        'timeout'     => 300,
+        'areas'       => [],
+        'api'         => [],
         'credentials' => true,
-        'menu'    => true,
+        'menu'        => true,
     ],
 ];
 ```
@@ -21,7 +21,7 @@ return [
 | --- | --- | --- |
 | `methods` | `['webauthn', 'totp', 'password']` | Verification methods in order of preference. Use Kirby challenge types such as `webauthn`, `totp` or `email`, and `password`. A challenge must also be enabled in Kirby's `auth.challenges` option |
 | `timeout` | `300` | Seconds without activity until sudo mode ends, between 30 and 3600 |
-| `areas` | `[]` | Panel areas that need sudo mode. A list such as `['users', 'system']` protects them in their own default mode, and as a whole when they have none. A map also changes an area's own default, such as `['banking' => 'area']`, `['banking' => ['strict' => true]]` or `['banking' => false]`. See [areas](#areas) |
+| `areas` | `[]` | Panel areas that need sudo mode, such as `['users', 'system']`. See [areas](#areas) |
 | `api` | `[]` | API paths that need sudo mode, relative to the API slug. `*` matches across slashes, so `users/*` covers every route below a user |
 | `credentials` | `true` | Adding passkeys or authenticator apps and changing the email address or password need sudo mode. See [credentials](#credentials) |
 | `menu` | `true` | Adds the lock button above Log out in the Panel menu |
@@ -30,7 +30,7 @@ Custom challenges from plugins work as well: their type in `methods` asks for a 
 
 ## Blueprints
 
-Protect a whole model with a top-level `sudo: true`. It works in page, site, user and file blueprints:
+Protect a whole page, the site, a user or a file with a top-level `sudo: true` in its blueprint:
 
 ```yaml
 # site/blueprints/pages/contract.yml
@@ -50,11 +50,11 @@ fields:
     sudo: true
 ```
 
-The field option applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field. Kirby ignores both keys when the plugin is not installed.
+The field option applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field. Both keys also accept `strict`, see [strict unlocks](#strict-unlocks). Kirby ignores them when the plugin is not installed.
 
-Both keys also accept `strict`, see [strict unlocks](#strict-unlocks).
+### Unlock button
 
-Kirby's default model header includes **Unlock** when the view has locked fields. To place it in a custom button list, include `sudo` in the blueprint.
+A view with locked fields shows **Unlock** in its header. Kirby Sudo adds it to Kirby's default buttons. A blueprint with its own `buttons` list places it with `sudo`:
 
 ```yaml
 buttons:
@@ -64,46 +64,59 @@ buttons:
   - status
 ```
 
-Ordinary locked fields share the header action. Strict fields also offer Unlock beside the field label. A custom header that omits `sudo` leaves each locked field with its own Unlock button. Once unlocked, the menu shows the countdown and offers Lock. With `'menu' => false`, the header button offers Lock.
+Without `sudo` in a custom list, each locked field gets its own Unlock button. Strict fields always offer one beside their label. Once unlocked, the menu shows the countdown and offers Lock. With `'menu' => false`, the header button offers Lock instead.
 
 ## Areas
 
-The `areas` option protects any Panel area, including Kirby's own: `site`, `users`, `system`, `languages` and `account`. Protecting `site` locks every page.
-
-Plugins can protect their areas themselves:
+The `areas` option protects any Panel area by its ID, including Kirby's own: `site`, `users`, `system`, `languages` and `account`. Protecting `site` locks every page.
 
 ```php
-'areas' => [
-    'reports' => fn () => [
-        'label' => 'Reports',
-        'sudo'  => 'values',
-        // views, dialogs, drawers …
-    ],
+'grommasdietz.sudo' => [
+    'areas' => ['users', 'system'],
 ],
 ```
 
-An area needs sudo mode in one of two ways:
+An area needs sudo mode in one of two modes:
 
-| Mode | Locked session |
+| Mode | While locked |
 | --- | --- |
-| `'area'` | Views show a locked placeholder, as for a listed area |
-| `'values'` | Views stay open, so users can find their way first. The plugin hides its protected values until they unlock |
+| `'area'` | The whole area shows a locked view. This works for every area |
+| `'values'` | The area stays open, so users can find their way first. The plugin hides its values until they unlock. Only plugins that support it can use it |
 
-`true` means `'area'`. Only plugins that hide their values themselves support `'values'`. In `values` mode, the area's dialogs, drawers, dropdowns and searches still need sudo mode, as in `area` mode. The site's `areas` option always wins:
+A plugin with built-in support declares its own mode, so it needs no entry here. Listing such an area keeps its mode, and a listed area without one is locked as a whole. A map changes what the plugin declares:
 
 ```php
 'grommasdietz.sudo' => [
     'areas' => [
-        'reports' => 'area',                // lock the whole area
+        'users',                            // lock the whole area
+        'reports' => 'area',                // lock the whole area, also when the plugin uses `values`
         'banking' => ['strict' => true],    // keep the plugin's mode, ask again on every visit
         'notes'   => false,                 // no sudo mode
     ],
 ],
 ```
 
-Area modes apply to Panel routes. Add a plugin's Kirby API paths to `api`, for example `'api' => ['reports/*']`, when its API routes need sudo mode.
+An array sets `mode` and `strict`. A key it leaves out keeps the plugin's own choice. `true` means `'area'`.
 
-An array sets `mode` and `strict`. A key it leaves out keeps the area's own default.
+In both modes, the area's dialogs, drawers, dropdowns and searches need sudo mode. Area modes apply to Panel routes. When a plugin's own API routes return protected data and do not check sudo mode themselves, add their paths to `api`.
+
+### Areas from other plugins
+
+Any Panel area can be listed by its ID, whether or not its plugin knows about Kirby Sudo. Kirby Sudo then locks its views, dialogs, drawers, dropdowns and searches. Add the plugin's API paths to `api` as well, since a plugin without built-in support does not check sudo mode in its own routes.
+
+[Kirby Blueprint Areas](https://github.com/grommasdietz/kirby-blueprint-areas), for example, creates one area per blueprint in `site/blueprints/areas`. For `settings.yml`:
+
+```php
+'grommasdietz.sudo' => [
+    'areas' => ['settings'],
+    'api'   => [
+        'grommasdietz/blueprint-areas/blueprints/settings',
+        'grommasdietz/blueprint-areas/blueprints/settings/*',
+    ],
+],
+```
+
+With its `panel.areaPrefix` option, the area ID includes the prefix, such as `blueprint-areas-settings`, while the API paths keep the blueprint name. Blueprint areas are locked as a whole. A `sudo` key on a field of an area blueprint has no effect, as Kirby Sudo reads the blueprint of the model that stores the values.
 
 ## Strict unlocks
 

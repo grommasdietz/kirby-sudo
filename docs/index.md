@@ -3,8 +3,8 @@
 ## Users
 
 - [Usage](./usage/index.md): What can be protected and how unlocking works
-- [Configuration](./usage/configuration.md): Options, blueprints, credentials and hooks
-- [Plugin integration](./usage/plugins.md): Protect a plugin's areas, routes and views
+- [Configuration](./usage/configuration.md): Options, blueprints, areas of other plugins, credentials and hooks
+- [Plugin integration](./usage/plugins.md): Add sudo mode to a plugin's areas, routes and views
 - [Security model](./usage/security.md): Guarantees and limits
 - [Architecture](./usage/architecture.md): Guards, grant and Panel store
 

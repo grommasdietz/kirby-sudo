@@ -29,8 +29,9 @@ On every view request, `PanelGuard` compares the strict scopes of the requested 
 | `k-sudo-dialog` | Verifies with one of the user's methods and opens a locked dialog or drawer again |
 | `k-sudo-view`, `k-sudo-drawer`, `k-sudo-field` | Locked placeholders that the server sends instead of protected content |
 | `k-sudo-view-button` | The `sudo` view button of pages, the site, users and files |
-| `k-sudo-locked`, `k-sudo-gate`, `k-sudo-section` | Placeholder, gate and locked section for plugin views |
-| `k-sudo-outline-view` | The outline of a locked plugin view in `values` mode: title, tabs and section labels |
+| `k-sudo-locked` | The placeholder of locked views and drawers, with an Unlock button |
+| `k-sudo-locked-stats`, `k-sudo-locked-table`, `k-sudo-locked-list` | Locked stand-ins for Kirby's stats, tables and lists in plugin views in `values` mode |
+| `k-sudo-area-layout` | Renders a plugin view with only its layout props until the server answers a lock or unlock, so the answer mounts the plugin's component again |
 
 Activity reaches the server at most every tenth of the timeout, between 5 and 30 seconds, and once more shortly before the grant would end. A prepared passkey challenge on hover or focus lets the browser prompt follow the click right away.
 

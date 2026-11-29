@@ -26,13 +26,9 @@ return [
     'grommasdietz.sudo.method.other' => 'Andere Methode verwenden',
     'grommasdietz.sudo.view.title' => 'Geschützte Inhalte',
     'grommasdietz.sudo.view.text' => 'Bestätige, dass du es bist, um dies zu öffnen.',
-    'grommasdietz.sudo.field.text' => 'Geschützt. Entsperre, um anzuzeigen und zu bearbeiten.',
     'grommasdietz.sudo.view.strict' => 'Bestätige erneut, dass du es bist, um dies zu öffnen. Es sperrt sich wieder, sobald du es verlässt.',
     'grommasdietz.sudo.field.strict' => 'Geschützt. Bestätige erneut, dass du es bist, um anzuzeigen und zu bearbeiten. Es sperrt sich wieder, sobald du es verlässt.',
-    'grommasdietz.sudo.section.text' => 'Geschützt. Entsperre, um es anzuzeigen.',
-    'grommasdietz.sudo.section.strict' => 'Geschützt. Bestätige erneut, dass du es bist, um es anzuzeigen. Es sperrt sich wieder, sobald du es verlässt.',
     'grommasdietz.sudo.notification.unlocked' => 'Für {duration} entsperrt',
-    'grommasdietz.sudo.notification.locked' => 'Geschützte Inhalte sind gesperrt',
     'grommasdietz.sudo.notification.timeout' => 'Geschützte Inhalte wurden nach Inaktivität gesperrt',
 
     'error.grommasdietz.sudo.required' => 'Bestätige, dass du es bist. Entsperre geschützte Inhalte und versuche es erneut.',

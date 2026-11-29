@@ -1,39 +1,41 @@
 # Usage
 
-Kirby Sudo adds sudo mode to the Panel. A signed-in user unlocks protected content by confirming it is them again. The unlock belongs to the current session and ends after a few minutes without activity.
+Signing in to the Panel proves who someone is once. Sudo mode asks again before sensitive content opens. The signed-in user confirms it is them with a passkey, an authenticator code or their password, and the protected content then stays open for a few minutes while they are active.
+
+This protects an open Panel session from someone else at the same computer, and it keeps sensitive values off a shared screen until they are needed.
 
 ## What can be protected
 
-| Protect | How | Locked session |
+| Protect | How | While locked |
 | --- | --- | --- |
-| A Panel area | `areas` option, or `'sudo'` in the area definition | Views show a locked placeholder. Dialogs and drawers offer to unlock and open again afterwards. Dropdowns offer to unlock. Searches return nothing. In `values` mode, views stay open and the plugin hides its protected values |
-| A page, user, file or the site | `sudo: true` in its blueprint | Its Panel views and all its API routes are locked. Files also follow their parent |
-| A field | `sudo: true` on the field | The field shows a locked placeholder and its value is not sent to the Panel. Changes to it are refused |
-| Any of these, on every visit | `strict` instead of `true`, or `'strict' => true` for an area | Also locked in sudo mode until the user confirms again. Locks again when the user leaves |
+| A Panel area | `areas` option, or `'sudo'` in the area definition of a plugin | The area shows a locked view. Plugins in `values` mode keep their tabs, tables and labels and hide only the values |
+| A page, the site, a user or a file | `sudo: true` in its blueprint | Its Panel views and API routes are locked. Files of a protected page, user or site are locked too |
+| A field | `sudo: true` on the field | The field shows a locked placeholder. Its value is not sent to the Panel, and changes to it are refused |
+| Any of these, on every visit | `strict` instead of `true` | Also locked in sudo mode until the user confirms again. Locks again when the user leaves |
 | An API path | `api` option | The API answers `423` |
-| Sign-in credentials | On by default, `credentials` option | Adding passkeys or authenticator apps and changing the email address or password need sudo mode |
+| Sign-in credentials | On by default | Adding a passkey or authenticator app and changing the email address or password need sudo mode |
 
 See [configuration](./configuration.md) for the options and examples.
 
 ## Unlocking
 
-Open the tab you need and choose **Unlock** in the Panel menu. Protected areas can keep their tables, lists and statistics visible with empty values. A page can also include its own Unlock button, and some areas such as Banking provide a local button.
+Open the view you need and choose **Unlock** in the Panel menu. A view with locked fields also offers **Unlock** in its header, and locked placeholders have their own button.
 
-1. With a passkey as the first method, the browser asks for it right away, for example with Touch ID.
-2. Dismissing the passkey prompt leaves the view locked. If your account has another verification method, choose **Unlock** again to use it.
+1. With a passkey as the first method, the browser asks for it right away, for example with Touch ID or Windows Hello.
+2. Dismissing the passkey prompt leaves the view locked. Choose **Unlock** again to use another method of the account.
 3. When the passkey prompt fails or another method comes first, a dialog offers the available methods.
-4. The Panel reloads what was locked, and the button shows the remaining time.
+4. The Panel reloads what was locked, and the menu button counts down the remaining time.
 
-The methods are the user's own Kirby credentials, in this order by default: passkey, authenticator app, password. Users can only choose methods that they have set up in their account. Failed attempts count against Kirby's login rate limit, but never sign the user out.
+Users unlock with their own Kirby credentials, in this order by default: passkey, authenticator app, password. Only the methods set up in the user's account are offered. Failed attempts count against Kirby's login rate limit but never sign the user out.
 
 > [!IMPORTANT]
 > A user who has none of the configured methods cannot unlock. Kirby's email code is not a default method, because a mail client on the same computer is often open too. Add `email` to the `methods` option to allow it.
 
 ## Staying unlocked
 
-Sudo mode lasts five minutes by default. Every click, key press, scroll or touch in the Panel starts the countdown again. When it runs out, the Panel locks without asking. A protected view that is open turns into its locked placeholder, and a short notice explains why.
+Sudo mode lasts five minutes by default. Every click, key press, scroll or touch in the Panel starts the countdown again. When it runs out, the Panel locks without asking: an open protected view turns back into its locked state, and a short notice explains why.
 
-Choose **Lock** to hide the current protected view immediately. The Panel restores the locked view at the same URL and shares the confirmed lock with the other tabs of the browser. Logging out ends sudo mode as well.
+Choose **Lock** in the menu to lock right away. The current view hides its protected values at once, and every other tab of the browser follows. Logging out ends sudo mode as well.
 
 ## The lock button
 
@@ -52,7 +54,9 @@ return [
 ];
 ```
 
-Any other Kirby button opens the unlock dialog with `dialog: 'sudo'`. To hide the menu button, set `'grommasdietz.sudo.menu' => false`.
+Any other Kirby button opens the unlock dialog with `dialog: 'sudo'`.
+
+To hide the menu button, set `'grommasdietz.sudo.menu' => false`. Locked views and fields then show their own Unlock button, and views with protected fields offer Lock in their header. Plugin areas in `values` mode often unlock through the menu button only, so check them before turning it off.
 
 ---
 
