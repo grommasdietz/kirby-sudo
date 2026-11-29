@@ -28,6 +28,8 @@ return [
 
 Custom challenges from plugins work as well: their type in `methods` asks for a code.
 
+The `email` method sends Kirby's own login email with the code. A site that lists it accepts it from every user, also from users who did not turn on the email code as their second factor.
+
 ## Blueprints
 
 Protect a whole page, the site, a user or a file with a top-level `sudo: true` in its blueprint:
