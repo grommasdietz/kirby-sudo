@@ -64,8 +64,8 @@ To add sudo mode to your own plugin, see [plugin integration](docs/usage/plugins
 
 ### Documentation
 
-- [Usage](docs/usage/index.md): What can be protected and how unlocking works
-- [Configuration](docs/usage/configuration.md): Options, blueprints, other plugins and hooks
+- [Usage](docs/usage/index.md): What can be protected, strict unlocks and how unlocking works
+- [Configuration](docs/usage/configuration.md): Options, blueprints, areas, API paths, the menu button and hooks
 - [Plugin integration](docs/usage/plugins.md): Add sudo mode to a plugin's areas, routes and views
 - [Security model](docs/usage/security.md): What sudo mode guarantees and where it stops
 
