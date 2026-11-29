@@ -47,6 +47,17 @@ Coverage requires Xdebug or PCOV:
 composer test:coverage
 ```
 
+### Kirby compatibility
+
+The compatibility suite runs the tests of the contract with Kirby, listed in `phpunit.compat.xml.dist`, against the minimum supported Kirby version and the latest version that `^6.0` allows. Each run installs its Kirby version in an isolated copy under `build/compatibility/` and leaves `vendor/` untouched:
+
+```bash
+composer test:kirby
+sh tools/kirby-compat.sh 6.0.0
+```
+
+CI runs both once the workflow is enabled. Run them before a release and after Kirby publishes a new version, as the guards depend on view props that Kirby marks `@unstable`.
+
 ---
 
 ## PHP quality

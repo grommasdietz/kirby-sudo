@@ -56,6 +56,9 @@ playground/site/plugins/*
 *.sqlite3
 *.db
 
+# Kirby compatibility runs
+/build/
+
 # Temporary plugin sandbox used by tests
 tests/.plugins/
 

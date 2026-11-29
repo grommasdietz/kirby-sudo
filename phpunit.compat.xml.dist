@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.0/phpunit.xsd"
+    bootstrap="tests/bootstrap.php"
+    cacheDirectory=".phpunit.cache/compat"
+    colors="true"
+    failOnEmptyTestSuite="true"
+    failOnIncomplete="true"
+    failOnNotice="true"
+    failOnRisky="true"
+    failOnWarning="true"
+>
+    <source>
+        <include>
+            <file>./index.php</file>
+            <directory suffix=".php">./lib</directory>
+        </include>
+    </source>
+
+    <!--
+        The contract with Kirby: the view props, routes, hooks and auth
+        challenges that the guards rely on. Kirby marks the view props
+        `@unstable`, so a new Kirby version must pass these first.
+    -->
+    <testsuites>
+        <testsuite name="Kirby compatibility">
+            <file>./tests/Integration/PanelRoutesTest.php</file>
+            <file>./tests/Integration/PlaygroundAreasTest.php</file>
+            <file>./tests/Integration/MultilingualTest.php</file>
+            <file>./tests/Integration/ApiGuardTest.php</file>
+            <file>./tests/Integration/ContentGuardTest.php</file>
+            <file>./tests/Integration/StrictTest.php</file>
+            <file>./tests/Integration/SudoTest.php</file>
+        </testsuite>
+    </testsuites>
+
+    <php>
+        <ini name="date.timezone" value="UTC"/>
+        <ini name="memory_limit" value="2048M"/>
+    </php>
+</phpunit>
