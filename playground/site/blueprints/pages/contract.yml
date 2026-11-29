@@ -1,0 +1,14 @@
+title: Contract
+
+# The whole page and its files need a strict unlock: confirming again on
+# every visit, also in sudo mode.
+sudo: strict
+
+fields:
+  terms:
+    type: text
+    label: Terms
+  # Files of a strict page belong to its strict unlock.
+  files:
+    type: filelist
+    label: Files

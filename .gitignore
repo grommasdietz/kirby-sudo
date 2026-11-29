@@ -49,7 +49,7 @@ playground/site/logs/
 playground/site/sessions/
 playground/site/plugins/*
 !playground/site/plugins/.gitkeep
-!playground/site/plugins/playground-reports/
+!playground/site/plugins/playground-areas/
 
 # Local databases and token stores
 *.sqlite

@@ -9,7 +9,7 @@
 - **Plugins opt in without a dependency.** Areas declare `'sudo' => true`, `'area'`, `'values'` or `['mode' => …, 'strict' => …]`, routes call `Sudo::ensure()` behind `class_exists()`, with the area ID when they belong to an area. Views in `values` mode pass `sudoLocked` while locked and `sudoLayout` while unlocked. Keep these contracts and the `k-sudo-*` components stable, as the business plugins depend on them.
 - **Strict unlocks follow the tab's view.** `PanelGuard` ends a strict scope on view requests that enter or leave it, using the `X-Panel-Referrer` header the Panel sends. Never end scopes on dialogs, drawers, dropdowns, searches or API requests.
 - Keep `docs/usage/security.md` accurate whenever protection behavior changes, including its limits.
-- Playground fixtures in `playground/site/**` and `playground/content/vault/` back the integration and browser tests. Change them together with the tests.
+- Playground fixtures in `playground/site/**` and `playground/content/**` back the integration tests, the browser tests and the manual checks in [Playground](docs/contributions/playground.md). Change them together with the tests. The `playground-areas` plugin follows [plugin integration](docs/usage/plugins.md), so keep it a working example of it.
 - While the repository is private, CI stays off and both verify commands run locally before every merge. Versions stay below `1.0.0` until the plugin is complete. See [Releasing](docs/maintenance/workflow.md#before-the-public-release).
 
 ## References

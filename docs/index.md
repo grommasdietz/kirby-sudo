@@ -15,6 +15,7 @@
 - [Structure](./contributions/structure.md): Development files and folders
 - [Workflow](./contributions/workflow.md): Builds, generated assets, and dependencies
 - [Tests](./contributions/tests.md): PHP, Panel, browser, docs, and hygiene checks
+- [Playground](./contributions/playground.md): Every protected variant to try by hand, and the Lab
 - [Documentation](./contributions/documentation.md): Writing and navigation rules
 
 ## Maintainers

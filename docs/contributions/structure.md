@@ -24,8 +24,12 @@ Optional plugin folders. Add them only when they contain shipped files. Skip emp
 
 Playground:
 
-- `playground/`: self-contained Kirby site for integration/browser tests.
-- `playground/site/config/config.php` protects the `system` area. The `vault` page blueprint protects the page, and the site and admin blueprints protect the `apikey` and `iban` fields. Browser and integration tests rely on these fixtures.
+- `playground/`: self-contained Kirby site for integration and browser tests and for manual checks.
+- `playground/site/config/config.php`, the blueprints in `playground/site/blueprints/` and the content in `playground/content/` protect one example of each model and field variant.
+- `playground/site/plugins/playground-areas/`: Panel areas in every mode a plugin can use, with a dialog, drawer, dropdown and API route each.
+- `playground/site/lab/`: Kirby Lab examples of the Panel components.
+
+The [playground guide](./playground.md) lists every fixture. PHPUnit and Playwright rely on them.
 
 When you add blocks, marks, fields, routes, config folders, or other Kirby pieces:
 

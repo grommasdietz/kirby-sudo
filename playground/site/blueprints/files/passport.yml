@@ -1,0 +1,10 @@
+title: Passport
+
+# A protected file on an ordinary page. Files of a protected page, such as
+# the vault's codes, are protected without a blueprint of their own.
+sudo: true
+
+fields:
+  issuer:
+    type: text
+    label: Issuer

@@ -5,3 +5,7 @@ fields:
   code:
     type: text
     label: Code
+  # Files of a protected page are protected as well.
+  files:
+    type: filelist
+    label: Files
