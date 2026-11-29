@@ -3,6 +3,12 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## 0.4.0 (2026-11-29)
+
+- Protected areas can retain their tabs, tables, lists and statistics while locked. On relock, the Panel discards the old values and shows the safe layout immediately.
+- The Panel menu can unlock the current strict area even while sudo mode is active elsewhere. Area outlines use the menu by default, and blueprints can still include an Unlock button.
+- Cancelling a passkey prompt leaves the view locked. Choose Unlock again to use another configured method.
+
 ## 0.3.0 (2026-11-28)
 
 - Default model headers offer Unlock when protected fields are locked. Strict fields have their own Unlock action, and custom headers that omit `sudo` leave an Unlock action on each locked field.
