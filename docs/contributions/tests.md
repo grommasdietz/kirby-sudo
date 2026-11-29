@@ -37,6 +37,8 @@ composer test -- --filter ExampleTest
 
 Root tests load only `vendor/autoload.php`. They do not fall back to `playground/vendor`. Use `tests/TestCase.php` and `tests/Support/TestEnvironment.php` to boot Kirby against deterministic playground roots.
 
+`RouteActionsTest` refuses static closures as route actions, because Kirby binds every route action to an object.
+
 Integration tests extend `tests/Support/SudoTestCase.php`. It boots the playground with temporary content, accounts and sessions and loads the `playground-areas` fixture plugin, so the tests see the same areas, blueprints and content as the browser. `request()`, `panel()` and `api()` send a request through Kirby's own Panel router or API with the Panel's CSRF token. Use them to check what Kirby actually returns, as Kirby marks the view props that the guard redacts `@unstable`. See the [playground](./playground.md) for the fixtures.
 
 `TranslationContractTest` keeps every language in line with the English keys and placeholders, and `TranslationUsageTest` checks that every key in use exists and that every key is in use.
