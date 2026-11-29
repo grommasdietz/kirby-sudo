@@ -5,22 +5,22 @@ declare(strict_types=1);
 use GrommasDietz\Sudo\Sudo;
 use Kirby\Cms\App;
 
-// A plugin area in strict `values` mode, like the business plugins use it:
-// a locked view shows its outline, and the values need a strict unlock.
+// The layout is public within the Panel. The report values need a strict unlock.
 $view = static function (string $tab): array {
     $tabs = [
         ['name' => 'revenue', 'label' => 'Revenue', 'link' => '/reports'],
         ['name' => 'costs', 'label' => 'Costs', 'link' => '/reports/costs'],
     ];
 
-    if (Sudo::active('reports') === false) {
-        return Sudo::outline('Reports', $tabs, $tab, $tab === 'costs' ? ['Costs by month'] : ['Revenue by month', 'Open invoices']);
-    }
+    $layout = ['tab' => $tab, 'tabs' => $tabs];
+    $locked = Sudo::active('reports') === false;
 
     return [
         'component' => 'k-playground-reports-view',
         'title' => 'Reports',
-        'props' => ['tab' => $tab, 'tabs' => $tabs, 'secret' => 'reports-secret-0815'],
+        'props' => $locked
+            ? [...$layout, 'sudoLocked' => true]
+            : [...$layout, 'sudoLayout' => $layout, 'secret' => 'reports-secret-0815'],
     ];
 };
 

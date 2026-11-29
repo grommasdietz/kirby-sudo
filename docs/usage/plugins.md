@@ -30,7 +30,7 @@ The value is the plugin's default. Listing the area in the site's `areas` option
 
 In `values` mode, Kirby Sudo leaves the area's views open and still guards its dialogs, drawers, dropdowns and searches. A locked view should show its structure, such as tabs and section labels, but none of the protected values. Keep the values on the server: leave them out of the view's props and refuse the routes that return them.
 
-The simplest way is to return the outline of the view while it is locked. The plugin's own view then never loads without sudo mode, and the Panel opens it once the user unlocked:
+Keep the area's normal component and give it only the properties it needs to show its layout while locked. Use the Panel menu as the unlock action. If the site customizes its menu, include [the sudo button](./configuration.md).
 
 ```php
 use GrommasDietz\Sudo\Sudo;
@@ -38,24 +38,22 @@ use GrommasDietz\Sudo\Sudo;
 'views' => [[
     'pattern' => 'reports/(:any)',
     'action'  => function (string $tab) {
-        if (class_exists(Sudo::class) && Sudo::active('reports') === false) {
-            return Sudo::outline(
-                title: 'Reports',
-                tabs: [
-                    ['name' => 'revenue', 'label' => 'Revenue', 'link' => 'reports/revenue'],
-                    ['name' => 'costs', 'label' => 'Costs', 'link' => 'reports/costs'],
-                ],
-                tab: $tab,
-                sections: ['Revenue by month', 'Open invoices'],
-            );
-        }
+        $layout = ['tab' => $tab];
+        $locked = class_exists(Sudo::class) && !Sudo::active('reports');
 
-        return ['component' => 'k-reports-view', 'props' => [/* … */]];
+        return [
+            'component' => 'k-reports-view',
+            'props' => $locked
+                ? [...$layout, 'sudoLocked' => true]
+                : [...$layout, 'sudoLayout' => $layout, 'rows' => loadReports($tab)],
+        ];
     },
 ]],
 ```
 
-The outline shows the section labels as locked list items. Its header offers one **Unlock** action for the active view, including a strict area. The tabs stay navigable.
+Declare `'sudo' => 'values'` for the area. When `sudoLocked` is true, skip protected API calls and use layout-only props. The `k-sudo-locked-stats` component takes a list of labels, `k-sudo-locked-table` takes column definitions, and `k-sudo-locked-list` shows a single locked placeholder. Use the columns of the real table so headers and alignment stay in place. The placeholder row reveals no record count.
+
+`sudoLayout` must contain only safe props such as tab names and permissions. On lock, the Panel discards the old component and its props, temporarily renders the same layout with `sudoLocked`, and reloads the view from the server. Keep drawers and API routes protected separately. For areas that only need tab and section labels, `Sudo::outline()` supplies a layout without a header action by default.
 
 ## Routes
 
@@ -92,7 +90,7 @@ With an area ID, both methods follow how the site protects that area. When the a
 | `Sudo::ensure('reports')` | The same, but passes when the area needs no sudo mode |
 | `Sudo::area('reports')` | `'area'`, `'values'` or `null` |
 | `Sudo::scope('reports')` | `'area:reports'` when the area is strict, otherwise `null` |
-| `Sudo::outline($title, $tabs, $tab, $sections)` | The view to return while the area is locked |
+| `Sudo::outline($title, $tabs, $tab, $sections)` | A minimal locked view with tabs and section labels |
 | `Sudo::current()` | Sudo mode of the session user, or `null` without one |
 | `Sudo::for($user)` | Sudo mode of a user in the current session |
 

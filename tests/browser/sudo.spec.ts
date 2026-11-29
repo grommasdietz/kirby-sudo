@@ -157,28 +157,31 @@ test.describe("Sudo mode", () => {
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
   });
 
-  test("a strict plugin area shows its outline until it is unlocked again", async ({ page }) => {
+  test("a strict plugin area keeps its layout and unlocks through the menu", async ({ page }) => {
     await login(page);
     await unlockWithPassword(page);
 
-    // Sudo mode is on, but the strict area asks again and shows its outline only.
+    // Sudo mode is on, but the strict area asks again and shows its layout with empty values.
     await page.goto("/panel/reports");
-    const outline = page.locator(".k-sudo-outline-view");
+    const outline = page.locator(".k-playground-reports-view[data-state=locked]");
     await expect(outline).toBeVisible();
     await expect(outline.locator(".k-tabs")).toContainText("Costs");
-    await expect(outline.locator(".k-item-title")).toHaveText(["Revenue by month", "Open invoices"]);
-    await expect(outline.locator(".k-item .k-icon[data-type=lock]")).toHaveCount(2);
-    await expect(outline.locator(".k-header").getByRole("button", { name: "Unlock" })).toHaveCount(1);
-    await expect(outline.locator(".k-items button")).toHaveCount(0);
-    await expect(outline).toContainText("Confirm again");
+    const stats = outline.locator(".k-sudo-locked-stats");
+    await expect(stats).toContainText("Revenue by month");
+    await expect(stats).toContainText("Open invoices");
+    await expect(stats.locator(".k-icon[data-type=lock]")).toHaveCount(2);
+    await expect(outline.getByRole("columnheader")).toHaveText(["Month", "Total"]);
+    await expect(outline.locator("tbody td")).toHaveText(["—", "—"]);
+    await expect(outline.locator(".k-header").getByRole("button", { name: "Unlock" })).toHaveCount(0);
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
     expect(await page.content()).not.toContain("reports-secret-0815");
 
     // Users find their way first: the tabs stay links.
     await outline.locator(".k-tabs").getByText("Costs").click();
     await expect(page).toHaveURL(/\/panel\/reports\/costs/);
-    await expect(outline.locator(".k-items")).toContainText("Costs by month");
+    await expect(outline.locator(".k-sudo-locked-stats")).toContainText("Costs by month");
 
-    await outline.locator(".k-header").getByRole("button", { name: "Unlock" }).click();
+    await menuButton(page).click();
     await submitPassword(page);
     const secret = page.locator(".k-playground-reports-secret");
     await expect(secret).toHaveText("reports-secret-0815");
@@ -194,10 +197,10 @@ test.describe("Sudo mode", () => {
     await page.goBack();
     await expect(outline).toBeVisible();
     await expect(secret).toHaveCount(0);
-    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
-
-    await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+
+    await unlockWithPassword(page);
+    await expect(secret).toBeVisible();
   });
 
   test("relocking removes visible values before the guarded view returns", async ({ page }) => {
@@ -208,7 +211,7 @@ test.describe("Sudo mode", () => {
     await expect(secret).toBeVisible();
 
     // Hold both round trips. The old values must disappear on the click,
-    // and stay gone while the server-rendered outline is still in flight.
+    // and stay gone while the server-rendered locked view is still in flight.
     let sendLock!: () => void;
     const pendingLock = new Promise<void>(resolve => { sendLock = resolve; });
     await page.route(/\/api\/sudo\/lock(?:\?|$)/, async route => {
@@ -228,6 +231,8 @@ test.describe("Sudo mode", () => {
         () => window.panel.view.props.secret,
       );
       expect(oldValue).toBeUndefined();
+      await expect(page.locator(".k-playground-reports-view[data-state=locked] .k-tabs")).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: "Total" })).toBeVisible();
 
       const reload = page.waitForRequest(request =>
         new URL(request.url()).pathname === "/panel/reports/costs",
@@ -240,11 +245,11 @@ test.describe("Sudo mode", () => {
       sendView();
     }
 
-    await expect(page.locator(".k-sudo-outline-view .k-item-title")).toHaveText("Costs by month");
+    await expect(page.locator(".k-playground-reports-view[data-state=locked] .k-sudo-locked-stats")).toContainText("Costs by month");
     await expect(page).toHaveURL(/reports\/costs\?period=annual$/);
     // A repeated lock from an integration still restores the current tab.
     await page.evaluate(() => window.panel.plugins.thirdParty.sudo.lock());
-    await expect(page.locator(".k-sudo-outline-view .k-item-title")).toHaveText("Costs by month");
+    await expect(page.locator(".k-playground-reports-view[data-state=locked] .k-sudo-locked-stats")).toContainText("Costs by month");
   });
 
   test("follows the end of a strict unlock after signing in without a reload", async ({ page }) => {
@@ -252,10 +257,10 @@ test.describe("Sudo mode", () => {
     // the state. Moving on unmounts it.
     await login(page);
     await page.evaluate(() => window.panel.view.open("reports"));
-    const outline = page.locator(".k-sudo-outline-view");
+    const outline = page.locator(".k-playground-reports-view[data-state=locked]");
     await expect(outline).toBeVisible();
 
-    await outline.locator(".k-header").getByRole("button", { name: "Unlock" }).click();
+    await menuButton(page).click();
     await submitPassword(page);
     await expect(page.locator(".k-playground-reports-secret")).toHaveText("reports-secret-0815");
 
@@ -332,26 +337,26 @@ test.describe("Sudo mode", () => {
     await expect.poll(() => other.evaluate(() => window.panel.plugins.thirdParty.sudo.allows("area:reports"))).toBe(true);
 
     // Entering the area in the other tab removes the shared scope. Its
-    // navigation already returned the outline, so it needs only one view request.
+    // navigation already returned the locked view, so it needs only one view request.
     let views = 0;
     other.on("request", request => {
       if (new URL(request.url()).pathname === "/panel/reports") views++;
     });
     await other.evaluate(() => window.panel.view.open("reports"));
-    await expect(other.locator(".k-sudo-outline-view")).toBeVisible();
-    await expect(page.locator(".k-sudo-outline-view")).toBeVisible();
+    await expect(other.locator(".k-playground-reports-view[data-state=locked]")).toBeVisible();
+    await expect(page.locator(".k-playground-reports-view[data-state=locked]")).toBeVisible();
     await expect(secret).toHaveCount(0);
     expect(views).toBe(1);
 
     // Both are now inside. Unlock in A again, then leave in B.
-    await page.locator(".k-sudo-outline-view .k-header").getByRole("button", { name: "Unlock" }).click();
+    await menuButton(page).click();
     await submitPassword(page);
     await expect(secret).toBeVisible();
     await expect(other.locator(".k-playground-reports-secret")).toBeVisible();
     await other.evaluate(() => window.panel.view.open("site"));
-    await expect(page.locator(".k-sudo-outline-view")).toBeVisible();
+    await expect(page.locator(".k-playground-reports-view[data-state=locked]")).toBeVisible();
     await expect(secret).toHaveCount(0);
-    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
   });
 
   test("a forced state load after navigation supersedes the earlier response", async ({ page }) => {
