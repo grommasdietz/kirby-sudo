@@ -1,14 +1,10 @@
 # Kirby Sudo
 
-Sudo mode for [Kirby CMS](https://getkirby.com). Sensitive parts of the Panel stay locked until the signed-in user confirms it is them, with a passkey, an authenticator code or their password. After a few minutes without activity, they lock again on their own.
+Lock sensitive parts of the [Kirby CMS](https://getkirby.com) Panel until the signed-in user confirms it is them with a passkey, an authenticator code or their password. Protect pages, fields, Panel areas and API paths to keep sensitive data off an unattended or shared screen.
 
-Use it for anything a person at an unattended computer, or someone watching a shared screen, should not see or change: user accounts, invoices, bank data, API keys or contracts.
+An **Unlock** button in the Panel menu turns into **Lock** with a countdown once unlocked. After a configurable time without activity, the Panel locks again in every browser tab, and a locked session never receives protected values.
 
-- **One button.** **Unlock** sits in the Panel menu, and a passkey opens Touch ID or Windows Hello right away.
-- **Nothing new to learn.** Users confirm with the credentials they already sign in with, under Kirby's rate limits.
-- **Locks itself.** After inactivity, on Lock or on logout, in every browser tab at once.
-- **Safe on the server.** A locked session never receives protected values, and the API answers `423`.
-- **Works with other plugins.** One key in an area definition protects it, and its layout stays in place while locked.
+![Cover image showing an example of the plugin in use](/.github/assets/hero-image.png)
 
 ## Requirements
 
@@ -55,6 +51,10 @@ composer require grommasdietz/kirby-sudo
 3. Open a protected view in the Panel and choose **Unlock** in the menu, right above Log out. The button counts down while unlocked.
 
 Use `strict` instead of `true` to ask again on every visit. A strict unlock ends as soon as the user leaves.
+
+```yaml
+sudo: strict
+```
 
 ### Other plugins
 
