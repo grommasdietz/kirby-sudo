@@ -44,6 +44,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "@typescript/typescript6": "^6.0.2",
     "autoprefixer": "^10.7.0",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
     "eslint": "^10.14.0",
     "globals": "^17.13.0",
     "husky": "^9.1.7",
@@ -52,9 +53,8 @@
     "markdownlint-cli": "^0.50.1",
     "prettier": "^3.9.10",
     "semantic-release": "^25.0.9",
-    "typescript": "^7.0.2",
-    "conventional-changelog-conventionalcommits": "^10.4.1",
-    "semver": "^7.8.6"
+    "semver": "^7.8.6",
+    "typescript": "^7.0.2"
   },
   "private": true,
   "engines": {

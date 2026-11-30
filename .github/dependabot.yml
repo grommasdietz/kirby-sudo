@@ -15,8 +15,13 @@ updates:
         patterns:
           - '*'
     # semantic-release 26 requires Node 26.13, and this repository pins Node 22.
+    # Version 10 of the conventionalcommits preset needs the changelog writer of
+    # semantic-release 26, so both stay on their current major version.
     ignore:
       - dependency-name: semantic-release
+        update-types:
+          - version-update:semver-major
+      - dependency-name: conventional-changelog-conventionalcommits
         update-types:
           - version-update:semver-major
     commit-message:
