@@ -27,7 +27,7 @@ Root PHPUnit, Psalm, PHP CS Fixer, and Kirby dependencies are self-contained und
 
 ## Node
 
-Use Node 24 and pnpm 12, then install dependencies and Playwright Chromium:
+Use Node 26 and pnpm 12, then install dependencies and Playwright Chromium:
 
 ```bash
 pnpm run setup
