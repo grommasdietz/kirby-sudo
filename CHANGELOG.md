@@ -1,17 +1,11 @@
-## [1.0.0](https://github.com/grommasdietz/kirby-sudo/compare/v0.4.2...v1.0.0) (2026-11-30)
-
-### ⚠ BREAKING CHANGES
-
-* declare the public API stable
-
-### Documentation
-
-* declare the public API stable ([004f30d](https://github.com/grommasdietz/kirby-sudo/commit/004f30def69240431d3a2fbced0190ad7b924ffc))
-
 # Changelog
 
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
+
+## [1.0.0](https://github.com/grommasdietz/kirby-sudo/compare/v0.4.2...v1.0.0) (2026-11-30)
+
+- First stable release. Options, blueprint `sudo` values, the PHP API, the plugin integration and the `k-sudo-*` Panel components follow semantic versioning from now on.
 
 ## 0.4.2 (2026-11-29)
 
