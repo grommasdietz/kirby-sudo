@@ -6,6 +6,7 @@ namespace GrommasDietz\Sudo;
 
 use GrommasDietz\Sudo\Exception\SudoRequiredException;
 use GrommasDietz\Sudo\Exception\VerificationException;
+use GrommasDietz\Sudo\Guard\PanelGuard;
 use Kirby\Auth\Challenge;
 use Kirby\Auth\Exception\RateLimitException;
 use Kirby\Auth\Pending;
@@ -152,6 +153,21 @@ final class Sudo
         $protection = Protection::for($kirby);
 
         return $protection->mode($area) !== null && $protection->strict($area) ? Scope::area($area) : null;
+    }
+
+    /**
+     * Props of the locked field that stands in for a protected field, for a
+     * plugin that renders a form of its own while a field is locked. `$props`
+     * are the field's own props, such as its label, width and type. The
+     * placeholder has no value and is never submitted, so the plugin leaves
+     * the field's value out as well.
+     *
+     * @param array<array-key, mixed> $props
+     * @return array<string, mixed>
+     */
+    public static function placeholder(string $name, array $props, bool $strict = false): array
+    {
+        return PanelGuard::placeholder($name, $props, self::current()?->unlocked() ?? false, $strict);
     }
 
     /** The lock button, to place it with a custom `panel.menu` option. */

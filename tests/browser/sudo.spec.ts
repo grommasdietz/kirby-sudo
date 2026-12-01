@@ -7,6 +7,7 @@ import {
   seed,
   submitPassword,
   unlockWithPassword,
+  viewButton,
   viewComponent,
 } from "./sudo";
 
@@ -51,15 +52,19 @@ test.describe("Sudo mode", () => {
     await page.goto("/panel/pages/vault");
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vault");
+    await expect(viewButton(page)).toContainText("Unlock");
     expect(await page.content()).not.toContain("vault-code-0815");
 
     await page.goto("/panel/system");
     await expect(page.locator(".k-sudo-view")).toBeVisible();
+    await expect(viewButton(page)).toHaveCount(1);
 
+    // A custom buttons list without `sudo` still gets the view button first.
     await page.goto("/panel/account");
     await expect(page.locator(".k-sudo-field")).toContainText("IBAN");
-    await expect(page.locator(".k-header .k-sudo-view-button")).toHaveCount(0);
-    await page.locator(".k-sudo-field").getByRole("button", { name: "Unlock" }).click();
+    await expect(viewButton(page)).toHaveCount(1);
+    await expect(page.locator(".k-sudo-field button")).toHaveCount(0);
+    await viewButton(page).click();
     await submitPassword(page);
     await expect(page.locator(".k-field-name-iban input")).toBeEnabled();
   });
@@ -91,25 +96,32 @@ test.describe("Sudo mode", () => {
 
     await page.goto("/panel/system");
     await expect(page.locator(".k-system-view")).toBeVisible();
+    // Once open, the view leaves locking to the menu button.
+    await expect(viewButton(page)).toHaveCount(0);
 
     await menuButton(page).click();
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+    await expect(viewButton(page)).toContainText("Unlock");
   });
 
-  test("the default header button unlocks ordinary fields in place", async ({ page }) => {
+  test("the default header button unlocks ordinary fields in place and steps back", async ({ page }) => {
     await login(page);
 
-    const header = page.locator(".k-header .k-sudo-view-button");
+    const header = viewButton(page);
+    await expect(header).toHaveCount(1);
     await expect(header.locator(".k-icon")).toHaveAttribute("data-type", "unlock");
     await header.click();
     await submitPassword(page);
 
     await expect(page.locator(".k-field-name-apikey input")).toHaveValue("playground-api-key-4711");
     expect(await viewComponent(page)).toBe("k-site-view");
+    // Without a strict scope, the header offers no Lock, so it never locks the whole session.
+    await expect(header).toHaveCount(0);
 
     await menuButton(page).click();
     await expect(page.locator(".k-sudo-field")).toHaveCount(1);
+    await expect(header).toContainText("Unlock");
   });
 
   test("a strict field asks again on every visit", async ({ page }) => {
@@ -118,17 +130,18 @@ test.describe("Sudo mode", () => {
 
     const balance = page.locator(".k-field-name-balance input");
     const field = page.locator(".k-sudo-field");
-    const button = page.locator(".k-header .k-sudo-view-button");
+    const button = viewButton(page);
 
     await expect(field).toContainText("Balance");
-    await expect(button).toBeVisible();
+    await expect(button).toContainText("Unlock");
+    await expect(field.locator("button")).toHaveCount(0);
     await expect(page.locator(".k-field-name-notes input")).toHaveValue("Public ledger notes");
     expect(await page.content()).not.toContain("ledger-balance-4711");
 
     // Unlocking from the menu also unlocks the view it is on.
     await unlockWithPassword(page);
     await expect(balance).toHaveValue("ledger-balance-4711");
-    await expect(button).toHaveCount(0);
+    await expect(button).toContainText("Lock");
 
     // The Panel's own reload stays inside the page.
     await page.evaluate(() => window.panel.view.reload());
@@ -139,13 +152,26 @@ test.describe("Sudo mode", () => {
     await expect(page).toHaveURL(/\/panel\/pages\/about/);
     await page.goBack();
     await expect(field).toContainText("Confirm again");
+    // The menu shows sudo mode, and the view shows what it still needs.
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(button).toContainText("Unlock");
     const latest = await page.evaluate(
       () => window.panel.view.props.versions.latest,
     );
     expect(latest.balance).toBeUndefined();
 
-    await field.getByRole("button", { name: "Unlock" }).click();
+    await button.click();
+    await submitPassword(page);
+    await expect(balance).toHaveValue("ledger-balance-4711");
+
+    // Lock in the header ends the strict unlock only.
+    await button.click();
+    await expect(field).toContainText("Confirm again");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(page.locator(".k-field-name-notes input")).toHaveValue("Public ledger notes");
+    expect(await page.evaluate(() => window.panel.plugins.thirdParty.sudo.allows("page:ledger"))).toBe(false);
+
+    await button.click();
     await submitPassword(page);
     await expect(balance).toHaveValue("ledger-balance-4711");
 
@@ -157,7 +183,7 @@ test.describe("Sudo mode", () => {
     await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
   });
 
-  test("a strict plugin area keeps its layout and unlocks through the menu", async ({ page }) => {
+  test("a strict plugin area keeps its layout and unlocks through its header", async ({ page }) => {
     await login(page);
     await unlockWithPassword(page);
 
@@ -178,8 +204,9 @@ test.describe("Sudo mode", () => {
     const list = outline.locator(".k-sudo-locked-list");
     await expect(list).toHaveText("Data is locked.");
     await expect(list.locator(".k-icon[data-type=lock]")).toHaveCount(1);
-    await expect(outline.locator(".k-header").getByRole("button", { name: "Unlock" })).toHaveCount(0);
-    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+    // Sudo mode stays on in the menu. The view's header asks for the strict unlock.
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(viewButton(page)).toContainText("Unlock");
     expect(await page.content()).not.toContain("reports-secret-0815");
 
     // Users find their way first: the tabs stay links.
@@ -187,7 +214,7 @@ test.describe("Sudo mode", () => {
     await expect(page).toHaveURL(/\/panel\/reports\/costs/);
     await expect(outline.locator(".k-sudo-locked-stats")).toContainText("Costs by month");
 
-    await menuButton(page).click();
+    await viewButton(page).click();
     await submitPassword(page);
     const secret = page.locator(".k-playground-reports-secret");
     await expect(secret).toHaveText("reports-secret-0815");
@@ -206,10 +233,41 @@ test.describe("Sudo mode", () => {
     await page.goBack();
     await expect(outline).toBeVisible();
     await expect(secret).toHaveCount(0);
-    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
 
-    await unlockWithPassword(page);
+    await viewButton(page).click();
+    await submitPassword(page);
     await expect(secret).toBeVisible();
+    await expect(viewButton(page)).toContainText("Lock");
+
+    // Lock in the header locks the area again, and sudo mode goes on.
+    await viewButton(page).click();
+    await expect(outline).toBeVisible();
+    await expect(secret).toHaveCount(0);
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+  });
+
+  test("an unlock reloads the view once, although the view mounts the dialog again", async ({ page }) => {
+    await login(page);
+    await page.goto("/panel/reports");
+    await expect(page.locator(".k-playground-reports-view[data-state=locked]")).toBeVisible();
+
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === "/panel/reports" || url.searchParams.has("path")) {
+        requests.push(url.pathname);
+      }
+    });
+    await viewButton(page).click();
+    await submitPassword(page);
+    await expect(page.locator(".k-playground-reports-secret")).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
+
+    // The copy of the dialog that the reloading view mounts must not verify
+    // or reload again. Give it the time it took to show up.
+    await page.waitForTimeout(500);
+    expect(requests).toEqual(["/panel/reports"]);
   });
 
   test("relocking removes visible values before the guarded view returns", async ({ page }) => {
@@ -358,15 +416,18 @@ test.describe("Sudo mode", () => {
     await expect(secret).toHaveCount(0);
     expect(views).toBe(1);
 
-    // Both are now inside. Unlock in A again, then leave in B.
-    await menuButton(page).click();
+    // Both are now inside. Unlock in A again, then leave in B. The view of A
+    // reloads first, and a click before that would reach the old view's button.
+    await page.evaluate(() => window.panel.plugins.thirdParty.sudo.refreshed());
+    await viewButton(page).click();
     await submitPassword(page);
     await expect(secret).toBeVisible();
     await expect(other.locator(".k-playground-reports-secret")).toBeVisible();
     await other.evaluate(() => window.panel.view.open("site"));
     await expect(page.locator(".k-playground-reports-view[data-state=locked]")).toBeVisible();
     await expect(secret).toHaveCount(0);
-    await expect(menuButton(page)).toHaveAttribute("aria-label", "Unlock");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(viewButton(page)).toContainText("Unlock");
   });
 
   test("a forced state load after navigation supersedes the earlier response", async ({ page }) => {
@@ -535,7 +596,7 @@ test.describe("Sudo mode", () => {
       });
     });
 
-    const unlock = lockedView.locator(".k-sudo-locked-button");
+    const unlock = viewButton(page);
     await unlock.click();
     await expect(page.locator(".k-panel-notification")).toContainText("Choose Unlock again");
     await expect(dialog(page)).toHaveCount(0);

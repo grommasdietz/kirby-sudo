@@ -1,14 +1,16 @@
 <template>
   <k-panel-inside class="k-sudo-view">
     <k-header>{{ title ?? $t("grommasdietz.sudo.view.title") }}</k-header>
-    <k-sudo-locked :strict="strict" />
+    <k-empty class="k-sudo-view-empty" icon="lock">
+      {{ $t(strict ? "grommasdietz.sudo.view.strict" : "grommasdietz.sudo.view.text") }}
+    </k-empty>
   </k-panel-inside>
 </template>
 
 <script>
 /**
- * Stands in for a protected view while the session is locked.
- * The view reloads once sudo mode started.
+ * Stands in for a protected view while the session is locked. The view
+ * button in the header unlocks it, and the view reloads once unlocked.
  */
 export default {
   inheritAttrs: false,

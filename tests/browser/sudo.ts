@@ -29,6 +29,11 @@ export function menuButton(page: Page): Locator {
   return page.locator(".k-panel-menu .k-sudo-menu-button");
 }
 
+/** The view button in the header of the current view. */
+export function viewButton(page: Page): Locator {
+  return page.locator(".k-header .k-sudo-view-button");
+}
+
 export function dialog(page: Page): Locator {
   return page.locator(".k-sudo-dialog");
 }

@@ -2,7 +2,7 @@
 
 Lock sensitive parts of the [Kirby CMS](https://getkirby.com) Panel until the signed-in user confirms it is them with a passkey, an authenticator code or their password. Protect pages, fields, Panel areas and API paths to keep sensitive data off an unattended or shared screen.
 
-An **Unlock** button in the Panel menu turns into **Lock** with a countdown once unlocked. After a configurable time without activity, the Panel locks again in every browser tab, and a locked session never receives protected values.
+Every protected view shows **Unlock** in its header while it is locked. The Panel menu shows whether the session is unlocked, counts down and locks again. After a configurable time without activity, the Panel locks again in every browser tab, and a locked session never receives protected values.
 
 ![Cover image showing an example of the plugin in use](/.github/assets/hero-image.png)
 
@@ -32,6 +32,17 @@ composer require grommasdietz/kirby-sudo
    ];
    ```
 
+   A site with its own `panel.menu` option can protect an area in its menu entry instead:
+
+   ```php
+   'panel' => [
+       'menu' => [
+           'site' => ['label' => 'Overview', 'sudo' => true],
+           'users',
+       ],
+   ],
+   ```
+
 2. Protect a page, the site, a user or a file with `sudo: true` in its blueprint. On a single field, it protects only that field:
 
    ```yaml
@@ -48,9 +59,9 @@ composer require grommasdietz/kirby-sudo
        sudo: true
    ```
 
-3. Open a protected view in the Panel and choose **Unlock** in the menu, right above Log out. The button counts down while unlocked.
+3. Open a protected view in the Panel and choose **Unlock** in its header. The menu, right above Log out, counts down while unlocked.
 
-Use `strict` instead of `true` to ask again on every visit. A strict unlock ends as soon as the user leaves.
+Use `strict` instead of `true` to ask again on every visit. A strict unlock ends as soon as the user leaves, or with **Lock** in the view's header.
 
 ```yaml
 sudo: strict
@@ -58,14 +69,14 @@ sudo: strict
 
 ### Other plugins
 
-Plugins with built-in support protect their own areas as soon as Kirby Sudo is installed. Any other Panel area, for example one from [Kirby Blueprint Areas](https://github.com/grommasdietz/kirby-blueprint-areas), is protected with the `areas` option. See [areas from other plugins](docs/usage/configuration.md#areas-from-other-plugins).
+Plugins with built-in support protect their own areas as soon as Kirby Sudo is installed. [Kirby Blueprint Areas](https://github.com/grommasdietz/kirby-blueprint-areas) reads `sudo` in its area blueprints, for a whole area or single fields. Any other Panel area is protected with the `areas` option or its `panel.menu` entry. See [areas from other plugins](docs/usage/configuration.md#areas-from-other-plugins).
 
 To add sudo mode to your own plugin, see [plugin integration](docs/usage/plugins.md).
 
 ### Documentation
 
 - [Usage](docs/usage/index.md): What can be protected, strict unlocks and how unlocking works
-- [Configuration](docs/usage/configuration.md): Options, blueprints, areas, API paths, the menu button and hooks
+- [Configuration](docs/usage/configuration.md): Options, blueprints, areas, API paths, the view and menu buttons and hooks
 - [Plugin integration](docs/usage/plugins.md): Add sudo mode to a plugin's areas, routes and views
 - [Security model](docs/usage/security.md): What sudo mode guarantees and where it stops
 

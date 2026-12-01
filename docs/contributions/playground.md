@@ -43,9 +43,9 @@ The plugin areas come from `playground/site/plugins/playground-areas`. Each of t
 
 ## Manual checks
 
-1. Open each protected place while locked. Placeholders keep the layout, and neither the page nor the Network tab shows a value.
-2. Unlock from the menu, from a placeholder and from a view button. The menu counts down, and protected views reload with their values.
-3. In sudo mode, open Reports, Ledger and Contract. They ask again. Moving between the tabs of Reports keeps the unlock, and leaving and coming back asks again.
+1. Open each protected place while locked. Placeholders keep the layout, each view offers Unlock in its header, and neither the page nor the Network tab shows a value.
+2. Unlock from the menu and from a view button. The menu counts down, the view button disappears, and protected views reload with their values.
+3. In sudo mode, open Reports, Ledger and Contract. The menu keeps counting down, and the view button asks again. Moving between the tabs of Reports keeps the unlock, and leaving and coming back asks again. Lock in the header locks only the strict view.
 4. Try the routes of each plugin area while locked. Dialogs and drawers offer to unlock and open again afterwards, and dropdowns offer Unlock instead of their options. The API answers `423`, except Payroll, which leaves the value out, and Journal, which needs no sudo mode.
 5. Search for anything. Archive and Contacts only return results in sudo mode.
 6. Open a second tab. Locking or unlocking in one tab updates the other.
@@ -62,11 +62,12 @@ The committed config backs the browser tests. To try a variant it does not set, 
 | Option | What to look for |
 | --- | --- |
 | `'timeout' => 30` | Sudo mode ends after 30 seconds without activity |
-| `'menu' => false` | No menu button. Once unlocked, the view button of a view with protected fields offers Lock |
+| `'menu' => false` | No menu button. The view buttons unlock, and open views offer Lock, without a countdown |
 | `'methods' => ['totp', 'password']` | An authenticator code, once your account has one |
 | `'credentials' => false` | Adding a passkey needs no sudo mode |
 | `'users'` and `'site'` in `areas` | Kirby's own areas locked as a whole. `site` locks every page |
-| `'reports' => 'area'` or `'payroll' => ['strict' => true]` in `areas` | The site overrides what a plugin declares |
+| `'reports' => 'area'` or `'payroll' => 'strict'` in `areas` | The site overrides what a plugin declares |
+| `'panel' => ['menu' => ['site' => ['sudo' => true], 'users', 'system']]`, next to `grommasdietz.sudo` | The menu entry of `site` locks every page |
 
 The `email` method sends a real email through Kirby's mail transport. Configure `email.transport` before you list it.
 

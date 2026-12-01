@@ -36,13 +36,13 @@ Add `sudo` to the area definition. Kirby ignores the key without Kirby Sudo.
 
 `sudo` takes the mode, `'area'` or `'values'`. `true` is the same as `'area'`.
 
-To ask again on every visit, also in sudo mode, pass the mode and `strict` in an array. The strict unlock ends as soon as the user leaves the area. See [strict unlocks](./configuration.md#strict-unlocks).
+To ask again on every visit, also in sudo mode, pass the mode and `strict` in an array. `'strict'` alone locks the whole area with a strict unlock. The strict unlock ends as soon as the user leaves the area. See [strict unlocks](./configuration.md#strict-unlocks).
 
 ```php
 'sudo' => ['mode' => 'values', 'strict' => true],
 ```
 
-The plugin's value is a default. Sites change it with the [`areas` option](./configuration.md#overriding-a-plugin), for example to lock the whole area, to make it strict or to turn sudo mode off for it. Pass the area ID to `Sudo::active()` and `Sudo::ensure()`, so that the plugin follows the site's choice.
+The plugin's value is a default. Sites change it with the [`areas` option](./configuration.md#overriding-a-plugin) or their [`panel.menu` option](./configuration.md#in-the-panel-menu), for example to lock the whole area, to make it strict or to turn sudo mode off for it. Pass the area ID to `Sudo::active()` and `Sudo::ensure()`, so that the plugin follows the site's choice.
 
 ## Guard the API routes
 
@@ -142,16 +142,23 @@ For any other part, `k-sudo-locked` shows a locked message with an Unlock button
 
 While `sudoLocked` is true, also skip API requests that load values, and hide buttons that open protected dialogs or drawers. These components only change what the Panel shows. The server must still keep the data back with `Sudo::active()` or `Sudo::ensure()`.
 
-The Panel menu button offers **Unlock** on a view with `sudoLocked`, also when only the strict unlock of the area is missing. A site can turn that button off with `'menu' => false`. Add the view button for that case:
+### The view button
+
+Kirby Sudo adds its view button first to the header buttons of every protected view, also when the view hides its own buttons while locked. It offers **Unlock** while the view has `sudoLocked`, also when only the strict unlock of the area is missing. Once a strict area is open, it offers **Lock**, which ends only the area's unlock. Other areas hide it once open, and the menu button locks.
+
+The view needs Kirby's `k-header` for that, and nothing else. To place the button elsewhere in the header, render it yourself. Kirby Sudo then adds none:
 
 ```html
 <k-header>
   Reports
-  <template v-if="sudoLocked && !$sudo.state.menu" #buttons>
-    <k-sudo-view-button />
+  <template #buttons>
+    <k-button icon="download" text="Export" />
+    <k-sudo-view-button v-if="$helper.isComponent('k-sudo-view-button')" />
   </template>
 </k-header>
 ```
+
+The check keeps the view working without Kirby Sudo, which registers the component.
 
 ### Reloading
 
@@ -171,6 +178,7 @@ A plugin view outside of a protected area that leaves values out with `Sudo::act
 | `Sudo::ensure('reports')` | The same, but passes when the area needs no sudo mode |
 | `Sudo::area('reports')` | `'area'`, `'values'` or `null` |
 | `Sudo::scope('reports')` | `'area:reports'` when the area is strict, otherwise `null` |
+| `Sudo::placeholder($name, $props, $strict)` | The props of the locked field that stands in for a protected field in a plugin's own form. Leave the field's value out as well |
 | `Sudo::current()` | Sudo mode of the session user, or `null` without one |
 | `Sudo::for($user)` | Sudo mode of a user in the current session |
 
@@ -188,12 +196,13 @@ Panel code reaches sudo mode as `this.$sudo` in components or as `panel.plugins.
 | `state.menu` | Whether the site shows the menu button. Reactive |
 | `unlock({ path, force })` | Unlocks with the passkey prompt or the dialog, for `path` or the current view. With `force`, also in sudo mode, when a strict unlock may be missing. Resolves to `true` once unlocked |
 | `lock()` | Locks right away |
+| `lock({ path })` | Ends only the strict unlock of `path`, such as the current view's `$panel.view.path`. Sudo mode goes on |
 
 | Component | Use |
 | --- | --- |
 | `k-sudo-locked-stats`, `k-sudo-locked-table`, `k-sudo-locked-list` | Stand-ins for Kirby's stats, tables and lists. See [show the layout while locked](#show-the-layout-while-locked) |
 | `k-sudo-locked` | A locked message with an Unlock button. Emits `unlocked` |
-| `k-sudo-view-button` | Unlock in a view's header. With `action="lock"`, it locks instead |
+| `k-sudo-view-button` | The view button, which follows the current view. With `action="unlock"` or `action="lock"`, it always does the same |
 
 ---
 

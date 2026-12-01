@@ -5,8 +5,8 @@
     :name="name"
     class="k-sudo-field"
   >
-    <template v-if="strictField || !headerUnlock" #options>
-      <k-sudo-view-button size="xs" variant="filled" />
+    <template v-if="!headerButton" #options>
+      <k-sudo-view-button action="unlock" inline size="xs" variant="filled" />
     </template>
 
     <k-empty v-if="collection" icon="lock">
@@ -24,6 +24,13 @@
 </template>
 
 <script>
+import { buttons } from "../buttons.js";
+
+/**
+ * Stands in for a protected field. The view button in the header unlocks
+ * it. A view without one, such as a custom view without Kirby's header,
+ * gets an unlock button beside the label.
+ */
 export default {
   inheritAttrs: false,
 
@@ -31,15 +38,14 @@ export default {
     collection: Boolean,
     label: [String, Boolean],
     name: String,
+    // Sudo mode is on, but the field needs a strict unlock.
     strict: Boolean,
     strictField: Boolean,
   },
 
   computed: {
-    headerUnlock() {
-      return this.$panel.view.props.buttons?.some(
-        (button) => button.component === "k-sudo-view-button" && button.props?.action === "unlock",
-      );
+    headerButton() {
+      return buttons.headers > 0;
     },
   },
 };

@@ -23,7 +23,8 @@ use Kirby\Toolkit\I18n;
  * wrapped: in a locked session it answers with a locked view, dialog, drawer
  * or dropdown instead, and a view with protected fields loses their values.
  * Responses that depend on sudo mode carry a `sudo` prop, so the Panel can
- * reload them when sudo mode starts or ends.
+ * reload them when sudo mode starts or ends. Views of a strict scope also
+ * carry `sudoScopes`, so that their header button knows what unlocks them.
  *
  * In `values` mode, an area's views stay open for its plugin to hide its
  * values, and the area's other routes are guarded like in `area` mode.
@@ -54,9 +55,11 @@ final class PanelGuard
         $relative = Protection::relative($full, $type);
         $target = Protection::target($relative);
         $view = $type === 'view' && strtoupper($method) === 'GET';
+        // The strict scopes of the view, which its header button unlocks or locks.
+        $scopes = $view ? $protection->scopes($area, $target) : [];
 
         if ($view) {
-            self::navigate($sudo, $protection, $kirby, $area, $target);
+            self::navigate($sudo, $protection, $kirby, $scopes);
         }
 
         $mode = $protection->mode($area);
@@ -80,7 +83,7 @@ final class PanelGuard
 
         if ($protected === false && $fields === []) {
             if ($view && $mode === Protection::VALUES) {
-                return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original()));
+                return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original(), $scopes));
             }
 
             return $route;
@@ -89,7 +92,7 @@ final class PanelGuard
         if ($protected && $sudo->allows($required)) {
             $sudo->touch();
 
-            return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original()));
+            return self::replace($route, $full, static fn (Closure $original): mixed => self::mark($original(), $scopes));
         }
 
         if ($protected === false && $target !== null) {
@@ -103,13 +106,13 @@ final class PanelGuard
             return self::replace(
                 $route,
                 $full,
-                static function (Closure $original) use ($locked, $sudo, $strictFields): mixed {
+                static function (Closure $original) use ($locked, $sudo, $strictFields, $scopes): mixed {
                     $view = $original();
-                    if ($view instanceof View) {
-                        ViewButton::addToDefaults($view);
-                    }
 
-                    return self::mark($locked === [] ? $view : self::redact($view, $locked, $sudo->unlocked(), $strictFields));
+                    return self::mark(
+                        $locked === [] ? $view : self::redact($view, $locked, $sudo->unlocked(), $strictFields),
+                        $scopes,
+                    );
                 },
             );
         }
@@ -128,6 +131,7 @@ final class PanelGuard
                 full: $full,
                 // In sudo mode, only a strict unlock is missing.
                 strict: $sudo->unlocked(),
+                scopes: $scopes,
             ),
         );
     }
@@ -142,9 +146,9 @@ final class PanelGuard
      * reload of the browser, a new tab or a bookmark has no such view, so
      * it enters the scope again.
      *
-     * @param array{model: \Kirby\Cms\ModelWithContent, rest: string, field: string|null}|null $target
+     * @param list<string> $to The strict scopes of the requested view.
      */
-    private static function navigate(Sudo $sudo, Protection $protection, App $kirby, ?string $area, ?array $target): void
+    private static function navigate(Sudo $sudo, Protection $protection, App $kirby, array $to): void
     {
         $held = $sudo->scopes();
 
@@ -152,7 +156,6 @@ final class PanelGuard
             return;
         }
 
-        $to = $protection->scopes($area, $target);
         $from = $protection->pathScopes($kirby->panel()->referrer());
         $ended = array_values(array_filter(
             $held,
@@ -189,11 +192,25 @@ final class PanelGuard
         return $replacement;
     }
 
-    /** Marks a response whose content depends on sudo mode. */
-    private static function mark(mixed $result): mixed
+    /**
+     * Marks a response whose content depends on sudo mode. A view of a
+     * strict scope also names its scopes. Kirby's own views get the view
+     * button among their default buttons.
+     *
+     * @param list<string> $scopes
+     */
+    private static function mark(mixed $result, array $scopes = []): mixed
     {
         if ($result instanceof Component) {
             $result->attrs['sudo'] = true;
+
+            if ($scopes !== []) {
+                $result->attrs['sudoScopes'] = $scopes;
+            }
+
+            if ($result instanceof View) {
+                ViewButton::addToDefaults($result);
+            }
 
             return $result;
         }
@@ -202,6 +219,11 @@ final class PanelGuard
             /** @var array<array-key, mixed> $props */
             $props = is_array($result['props'] ?? null) ? $result['props'] : [];
             $props['sudo'] = true;
+
+            if ($scopes !== []) {
+                $props['sudoScopes'] = $scopes;
+            }
+
             $result['props'] = $props;
         }
 
@@ -292,12 +314,13 @@ final class PanelGuard
 
     /**
      * Props of the field that stands in for a protected field.
-     * It has no value and is never submitted.
+     * It has no value and is never submitted. Plugins use `Sudo::placeholder()`.
      *
      * @param array<array-key, mixed> $props
+     * @param bool $strict Whether the session is in sudo mode and only a strict unlock is missing.
      * @return array<string, mixed>
      */
-    private static function placeholder(string $name, array $props, bool $strict, bool $strictField): array
+    public static function placeholder(string $name, array $props, bool $strict, bool $strictField): array
     {
         return array_filter([
             'name' => $name,
@@ -314,7 +337,10 @@ final class PanelGuard
         ], static fn (mixed $value): bool => $value !== null);
     }
 
-    /** @param (Closure(): mixed)|null $original */
+    /**
+     * @param (Closure(): mixed)|null $original
+     * @param list<string> $scopes
+     */
     private static function locked(
         string $type,
         string $method,
@@ -323,9 +349,10 @@ final class PanelGuard
         ?string $area,
         string $full,
         bool $strict,
+        array $scopes,
     ): mixed {
         if ($type === 'view') {
-            return self::lockedView($original, $area, $strict);
+            return self::lockedView($original, $area, $strict, $scopes);
         }
 
         // A submission would lose its input in a new dialog. Kirby shows the
@@ -355,30 +382,34 @@ final class PanelGuard
         };
     }
 
-    /** @param (Closure(): mixed)|null $original */
-    private static function lockedView(?Closure $original, ?string $area, bool $strict): View
+    /**
+     * @param (Closure(): mixed)|null $original
+     * @param list<string> $scopes
+     */
+    private static function lockedView(?Closure $original, ?string $area, bool $strict, array $scopes): View
     {
         $view = $original !== null ? $original() : null;
 
         if ($view instanceof View) {
-            return new View(
+            $locked = new View(
                 component: 'k-sudo-view',
                 breadcrumb: $view->breadcrumb,
                 search: $view->search,
                 title: $view->title,
                 strict: $strict,
-                sudo: true,
+            );
+        } else {
+            $label = $area !== null ? App::instance()->panel()->areas()->get($area)?->label() : null;
+
+            $locked = new View(
+                component: 'k-sudo-view',
+                title: $label,
+                strict: $strict,
             );
         }
 
-        $label = $area !== null ? App::instance()->panel()->areas()->get($area)?->label() : null;
-
-        return new View(
-            component: 'k-sudo-view',
-            title: $label,
-            strict: $strict,
-            sudo: true,
-        );
+        /** @var View */
+        return self::mark($locked, $scopes);
     }
 
     /** The Panel path to open again after unlocking, with its query. */

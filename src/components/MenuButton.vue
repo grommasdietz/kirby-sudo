@@ -14,6 +14,11 @@
 <script>
 import { duration, sudo } from "../sudo.js";
 
+/**
+ * The lock button in the Panel menu. It shows sudo mode of the session
+ * only, whatever the current view needs. A strict view that still needs its
+ * own unlock offers it in its header.
+ */
 export default {
   data() {
     return { busy: false };
@@ -21,11 +26,7 @@ export default {
 
   computed: {
     unlocked() {
-      return sudo.unlocked && !this.viewLocked;
-    },
-
-    viewLocked() {
-      return this.$panel.view?.props?.sudoLocked === true;
+      return sudo.unlocked;
     },
 
     badge() {
@@ -63,7 +64,7 @@ export default {
 
   methods: {
     prepare() {
-      sudo.prepare({ force: this.viewLocked });
+      sudo.prepare();
     },
 
     async toggle() {
@@ -73,7 +74,7 @@ export default {
       try {
         if (!sudo.ready) await sudo.load();
         if (this.unlocked) await sudo.lock();
-        else await sudo.unlock({ force: this.viewLocked });
+        else await sudo.unlock();
       } finally {
         this.busy = false;
       }

@@ -27,6 +27,7 @@ return [
     'grommasdietz.sudo.view.title' => 'Geschützte Inhalte',
     'grommasdietz.sudo.view.text' => 'Bestätige, dass du es bist, um dies zu öffnen.',
     'grommasdietz.sudo.view.strict' => 'Bestätige erneut, dass du es bist, um dies zu öffnen. Es sperrt sich wieder, sobald du es verlässt.',
+    'grommasdietz.sudo.view.lock' => 'Diese Ansicht wieder sperren. Andere geschützte Inhalte bleiben entsperrt.',
     'grommasdietz.sudo.field.strict' => 'Geschützt. Bestätige erneut, dass du es bist, um anzuzeigen und zu bearbeiten. Es sperrt sich wieder, sobald du es verlässt.',
     'grommasdietz.sudo.notification.unlocked' => 'Für {duration} entsperrt',
     'grommasdietz.sudo.notification.timeout' => 'Geschützte Inhalte wurden nach Inaktivität gesperrt',

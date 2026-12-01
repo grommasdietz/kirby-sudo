@@ -27,6 +27,7 @@ return [
     'grommasdietz.sudo.view.title' => 'Contenus protégés',
     'grommasdietz.sudo.view.text' => 'Confirmez votre identité pour ouvrir ce contenu.',
     'grommasdietz.sudo.view.strict' => 'Confirmez à nouveau votre identité pour ouvrir ce contenu. Il se verrouille dès que vous le quittez.',
+    'grommasdietz.sudo.view.lock' => 'Verrouiller à nouveau cette vue. Les autres contenus protégés restent déverrouillés.',
     'grommasdietz.sudo.field.strict' => 'Protégé. Confirmez à nouveau votre identité pour afficher et modifier. Il se verrouille dès que vous le quittez.',
     'grommasdietz.sudo.notification.unlocked' => 'Déverrouillé pendant {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Les contenus protégés ont été verrouillés après une période d’inactivité',

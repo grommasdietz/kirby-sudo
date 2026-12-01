@@ -1,13 +1,13 @@
 # Architecture
 
-Kirby Sudo uses Kirby's own extension points and changes no core files. It wraps two core pieces, the Panel menu component and the API authentication handler, and calls the originals inside, so their behavior stays Kirby's.
+Kirby Sudo uses Kirby's own extension points and changes no core files. It wraps three core pieces, the Panel menu and view header components and the API authentication handler, and calls the originals inside, so their behavior stays Kirby's.
 
 ## Server
 
 | Part | Kirby extension point | Role |
 | --- | --- | --- |
 | `Sudo` | Auth challenges, password check, rate limits, session | Verifies the user and keeps the grant |
-| `Protection` | Options, area extensions, blueprints, Kirby's security routes, Panel routes | Decides what needs sudo mode and which strict scopes a Panel path belongs to |
+| `Protection` | Options, the `panel.menu` option, area extensions, blueprints, Kirby's security routes, Panel routes | Decides what needs sudo mode and which strict scopes a Panel path belongs to |
 | `PanelGuard` | `panel.route:before` hook | Wraps the action of a protected Panel route |
 | `ApiGuard` | API `authentication` handler | Runs Kirby's handler, then refuses protected API requests |
 | `ContentGuard` | `*.update:before` hooks | Refuses changes to protected fields and models |
@@ -16,7 +16,9 @@ The grant is one session value with the user ID, the method, the verification ti
 
 `PanelGuard` keeps a protected route's pattern, attributes and arguments and only wraps its action. A locked view of an area never runs the original action. A locked view of a model runs it for the title and breadcrumb only. A view with protected fields runs it and removes their values from the content versions and their props from the tab.
 
-On every view request, `PanelGuard` compares the strict scopes of the requested view with those of the view the tab is on, which the Panel sends as `X-Panel-Referrer`. A scope that only one of the two belongs to ends. A verification names the Panel path it is for, and the grant adds the strict scopes of that path.
+On every view request, `PanelGuard` compares the strict scopes of the requested view with those of the view the tab is on, which the Panel sends as `X-Panel-Referrer`. A scope that only one of the two belongs to ends. A verification names the Panel path it is for, and the grant adds the strict scopes of that path. A lock that names a path ends only the strict scopes of that path.
+
+Every response that depends on sudo mode carries the prop `sudo`. A view of a strict scope also carries `sudoScopes`, such as `['area:banking']`, so that its view button knows which unlock it needs and which one its Lock ends. Kirby's default view buttons get the `sudo` button first.
 
 `ApiGuard` reads the request path the way Kirby's router does. It refuses requests before their action runs, so Kirby returns the refusal as a JSON error with status `423`.
 
@@ -26,10 +28,11 @@ On every view request, `PanelGuard` compares the strict scopes of the requested 
 | --- | --- |
 | `src/sudo.js` | Mirrors the grant, counts down, extends it after activity, syncs tabs with a `BroadcastChannel` and reloads what depends on it |
 | `src/menu.js` | Wraps Kirby's `k-panel-menu` and adds the lock button to the items it receives |
+| `src/header.js` | Wraps Kirby's `k-header` and adds the view button to the header of a protected view, unless the view places it already |
 | `k-sudo-dialog` | Verifies with one of the user's methods and opens a locked dialog or drawer again |
 | `k-sudo-view`, `k-sudo-drawer`, `k-sudo-field` | Locked placeholders that the server sends instead of protected content |
-| `k-sudo-view-button` | The `sudo` view button of pages, the site, users and files |
-| `k-sudo-locked` | The placeholder of locked views and drawers, with an Unlock button |
+| `k-sudo-view-button` | The view button, which shows Unlock or Lock for the current view from its `sudo` and `sudoScopes` props and the session |
+| `k-sudo-locked` | The placeholder of locked drawers and plugin content, with an Unlock button |
 | `k-sudo-locked-stats`, `k-sudo-locked-table`, `k-sudo-locked-list` | Locked stand-ins for Kirby's stats, tables and lists in plugin views in `values` mode |
 | `k-sudo-area-layout` | Renders a plugin view with only its layout props until the server answers a lock or unlock, so the answer mounts the plugin's component again |
 

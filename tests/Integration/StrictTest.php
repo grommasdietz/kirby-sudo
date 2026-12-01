@@ -296,39 +296,110 @@ final class StrictTest extends SudoTestCase
         self::assertTrue($routes['sudo']()['allowed']);
     }
 
-    public function testTheViewButtonOnlyShowsWhileAFieldIsLocked(): void
+    public function testPluginsBuildTheSamePlaceholderAsKirbysOwnViews(): void
     {
-        $kirby = $this->boot();
+        $this->boot();
         $user = $this->signIn();
-        $ledger = $kirby->page('ledger');
 
-        self::assertNull(ViewButton::for($kirby->page('about')));
-        self::assertNull(ViewButton::for($kirby->page('vault')));
-        self::assertSame(['action' => 'unlock', 'strict' => false], $this->button(ViewButton::for($ledger)));
+        $field = Sudo::placeholder('contacts', ['label' => 'Contacts', 'type' => 'structure', 'width' => '1/2'], strict: true);
+
+        self::assertSame('sudo', $field['type']);
+        self::assertSame('Contacts', $field['label']);
+        self::assertSame('1/2', $field['width']);
+        self::assertFalse($field['saveable']);
+        self::assertTrue($field['collection']);
+        self::assertTrue($field['strictField']);
+        // Without sudo mode, more than the strict unlock is missing.
+        self::assertArrayNotHasKey('strict', $field);
 
         $this->unlock($user);
-        self::assertSame(['action' => 'unlock', 'strict' => true], $this->button(ViewButton::for($ledger)));
-
-        Sudo::for($user)->unlock('password', self::PASSWORD, ['page:ledger']);
-        self::assertNull(ViewButton::for($ledger));
+        self::assertTrue(Sudo::placeholder('contacts', ['label' => 'Contacts'], strict: true)['strict']);
     }
 
-    public function testWithoutTheMenuButtonTheViewButtonLocks(): void
+    public function testTheViewButtonRendersInEveryPanelSession(): void
     {
-        $kirby = $this->boot(['menu' => false]);
+        $kirby = $this->boot();
+
+        // Without a Panel session, nothing can be unlocked.
+        self::assertNull(ViewButton::for($kirby->page('about')));
+
+        $this->signIn();
+
+        // The Panel decides what it shows from the view and the session.
+        self::assertSame(['component' => 'k-sudo-view-button'], ViewButton::for($kirby->page('about')));
+        self::assertSame(['component' => 'k-sudo-view-button'], ViewButton::for());
+    }
+
+    public function testViewsOfAStrictScopeNameTheirScopes(): void
+    {
+        $this->boot(['areas' => ['reports' => ['mode' => 'values', 'strict' => true], 'archive' => 'strict']]);
+        $this->signIn();
+
+        // A locked area view names the scope of its area.
+        $archive = $this->call(PanelGuard::route(
+            $this->route('archive', fn () => new View(component: 'k-archive-view'), ['area' => 'archive']),
+            'archive',
+            'GET',
+        ));
+        self::assertSame('k-sudo-view', $archive->component);
+        self::assertSame(['area:archive'], $archive->attrs['sudoScopes']);
+
+        // In values mode, the plugin's own view does.
+        $reports = $this->call(PanelGuard::route(
+            $this->route('reports', fn () => ['component' => 'k-reports-view', 'props' => ['sudoLocked' => true]], ['area' => 'reports']),
+            'reports',
+            'GET',
+        ));
+        self::assertSame(['sudoLocked' => true, 'sudo' => true, 'sudoScopes' => ['area:reports']], $reports['props']);
+
+        // A view that sudo mode alone unlocks names none.
+        $vault = $this->call(PanelGuard::route(
+            $this->route('pages/(:any)', fn () => new View(component: 'k-page-view'), ['area' => 'site']),
+            'pages/vault',
+            'GET',
+        ));
+        self::assertTrue($vault->attrs['sudo']);
+        self::assertArrayNotHasKey('sudoScopes', $vault->attrs);
+    }
+
+    public function testAPageWithAStrictFieldNamesItsScopeOnceUnlocked(): void
+    {
+        // The Panel reloads the view it unlocked, which names itself as the referrer.
+        $this->boot(props: ['request' => ['query' => ['_referrer' => 'pages/ledger']]]);
         $user = $this->signIn();
         Sudo::for($user)->unlock('password', self::PASSWORD, ['page:ledger']);
 
-        self::assertSame(['action' => 'lock', 'strict' => true], $this->button(ViewButton::for($kirby->page('ledger'))));
+        $view = $this->call(PanelGuard::route($this->ledgerRoute(), 'pages/ledger', 'GET'));
+
+        self::assertSame('ledger-balance-4711', $view->attrs['versions']['latest']->balance);
+        self::assertSame(['page:ledger'], $view->attrs['sudoScopes']);
     }
 
-    /**
-     * @param array<string, mixed>|null $button
-     * @return array{action: mixed, strict: mixed}|null
-     */
-    private function button(?array $button): ?array
+    public function testALockForAPathEndsOnlyItsStrictUnlock(): void
     {
-        return $button === null ? null : ['action' => $button['action'], 'strict' => $button['strict']];
+        $this->boot(props: ['request' => ['method' => 'POST', 'body' => ['path' => 'pages/ledger']]]);
+        $user = $this->signIn();
+        $sudo = Sudo::for($user);
+        $sudo->unlock('password', self::PASSWORD, ['page:ledger', 'area:banking']);
+
+        $state = $this->apiRoutes()['sudo/lock']();
+
+        self::assertTrue($state['unlocked']);
+        self::assertSame(['area:banking'], $state['scopes']);
+        self::assertTrue($sudo->unlocked());
+        self::assertFalse($sudo->allows(['page:ledger']));
+    }
+
+    public function testALockWithoutAPathEndsSudoMode(): void
+    {
+        $this->boot(props: ['request' => ['method' => 'POST', 'body' => []]]);
+        $user = $this->signIn();
+        Sudo::for($user)->unlock('password', self::PASSWORD, ['page:ledger']);
+
+        $state = $this->apiRoutes()['sudo/lock']();
+
+        self::assertFalse($state['unlocked']);
+        self::assertSame([], $state['scopes']);
     }
 
     /** @return array<string, Closure> */

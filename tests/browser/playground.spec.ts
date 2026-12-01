@@ -7,6 +7,7 @@ import {
   seed,
   submitPassword,
   unlockWithPassword,
+  viewButton,
 } from "./sudo";
 
 // The areas of the `playground-areas` plugin, the strict `contract` page,
@@ -26,6 +27,9 @@ test.describe("Playground variants", () => {
     await expect(view.locator(".k-sudo-locked-stats")).toContainText("Gross salaries");
     await expect(view.locator(".k-sudo-locked-table")).toContainText("Data is locked.");
     expect(await page.content()).not.toContain("payroll-secret-4711");
+    // The plugin hides its own header buttons, and Kirby Sudo adds its view button.
+    await expect(viewButton(page)).toHaveCount(1);
+    await expect(viewButton(page)).toContainText("Unlock");
 
     // `Sudo::active()` leaves the value out instead of refusing the request.
     await view.locator(".k-playground-routes").getByRole("button", { name: "API" }).click();
@@ -36,6 +40,9 @@ test.describe("Playground variants", () => {
     await submitPassword(page);
     await expect(page.locator(".k-playground-payroll-secret")).toHaveText("payroll-secret-4711");
     await expect(page.locator(".k-playground-payroll-view")).toHaveAttribute("data-mounted", "ready");
+    // Once open, the view leaves locking to the menu button.
+    await expect(viewButton(page)).toHaveCount(0);
+    await expect(page.locator(".k-header").getByRole("button", { name: "Details" })).toBeVisible();
 
     // Sudo mode alone opens an area that is not strict, also after leaving it.
     await page.evaluate(() => window.panel.view.open("site"));
@@ -50,6 +57,7 @@ test.describe("Playground variants", () => {
 
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Archive");
+    await expect(viewButton(page)).toContainText("Unlock");
     expect(await page.content()).not.toContain("archive-secret-1312");
     expect(await api(page, "get", "playground/archive")).toEqual({
       status: 423,
@@ -65,6 +73,9 @@ test.describe("Playground variants", () => {
 
     await expect(page.locator(".k-playground-archive-secret")).toHaveText("archive-secret-1312");
     expect((await api(page, "get", "playground/archive")).status).toBe(200);
+
+    // The open area is not strict, so its view button steps back.
+    await expect(viewButton(page)).toHaveCount(0);
   });
 
   test("the site locks a plugin without support and turns off another", async ({ page }) => {
@@ -95,10 +106,14 @@ test.describe("Playground variants", () => {
     const locked = page.locator(".k-sudo-view");
     await expect(locked).toContainText("Confirm again that it is you");
     expect(await page.content()).not.toContain("contract-terms-2026");
+    // Sudo mode stays on, and only the view asks again.
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
+    await expect(viewButton(page)).toContainText("Unlock");
 
-    await locked.locator(".k-sudo-locked-button").click();
+    await viewButton(page).click();
     await submitPassword(page);
     await expect(page.locator(".k-field-name-terms input")).toHaveValue("contract-terms-2026");
+    await expect(viewButton(page)).toContainText("Lock");
 
     // Its files belong to its strict unlock.
     await page.evaluate(() => window.panel.view.open("pages/contract/files/terms.csv"));
@@ -108,6 +123,15 @@ test.describe("Playground variants", () => {
     await page.evaluate(() => window.panel.view.open("site"));
     await page.evaluate(() => window.panel.view.open("pages/contract"));
     await expect(page.locator(".k-sudo-view")).toContainText("Confirm again that it is you");
+
+    // Lock in the header ends only the strict unlock of the page.
+    await viewButton(page).click();
+    await submitPassword(page);
+    await expect(page.locator(".k-field-name-terms input")).toHaveValue("contract-terms-2026");
+    await viewButton(page).click();
+    await expect(page.locator(".k-sudo-view")).toContainText("Confirm again that it is you");
+    expect(await page.content()).not.toContain("contract-terms-2026");
+    await expect(menuButton(page)).toHaveAttribute("aria-label", "Lock");
   });
 
   test("other plugins reach the store, and the site option hides the menu button", async ({ page }) => {
@@ -143,8 +167,11 @@ test.describe("Playground variants", () => {
       }, menu);
     await setMenu(false);
     await expect(menuButton(page)).toHaveCount(0);
+    // Without the menu button, the open view offers Lock itself.
+    await expect(viewButton(page)).toContainText("Lock");
     await setMenu(true);
     await expect(menuButton(page)).toHaveCount(1);
+    await expect(viewButton(page)).toHaveCount(0);
   });
 
   test("the Lab shows the components next to Kirby's own", async ({ page }) => {
@@ -164,7 +191,9 @@ test.describe("Playground variants", () => {
     await expect(page.locator(".k-sudo-field input")).toHaveCount(3);
 
     await page.goto("/panel/lab/site/buttons");
+    // The Lab view needs no sudo mode, so the header gets no view button.
     await expect(page.locator(".k-sudo-view-button")).toHaveCount(2);
+    await expect(viewButton(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Open" }).nth(1).click();
     await expect(dialog(page).locator("input[type=password]")).toBeVisible();
     await page.keyboard.press("Escape");

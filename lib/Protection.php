@@ -16,9 +16,10 @@ use WeakMap;
 /**
  * Decides what needs sudo mode.
  *
- * - Panel areas from the `areas` option, or areas that declare `'sudo'`
- *   in their own definition. An area needs sudo mode as a whole (`area`)
- *   or only for the values its plugin hides itself (`values`).
+ * - Panel areas from the `areas` option, from `'sudo'` in their entry of
+ *   the `panel.menu` option, or areas that declare `'sudo'` in their own
+ *   definition. An area needs sudo mode as a whole (`area`) or only for
+ *   the values its plugin hides itself (`values`).
  * - Pages, the site, users and files whose blueprint sets `sudo: true`.
  *   Files also follow their parent.
  * - Fields that set `sudo: true` in a blueprint.
@@ -52,6 +53,9 @@ final class Protection
     /** @var array<string, array{mode: self::AREA|self::VALUES, strict: bool}|null> */
     private array $declared = [];
 
+    /** @var array<string, mixed>|null The `sudo` values of `panel.menu` entries by area ID. */
+    private ?array $menu = null;
+
     private ?Router $router = null;
 
     private function __construct(
@@ -74,7 +78,8 @@ final class Protection
 
     /**
      * How the area needs sudo mode: as a whole, only for its values, or not
-     * at all. The site's `areas` option wins over the area's own default.
+     * at all. The site's `areas` option wins over its `panel.menu` option,
+     * and both win over the area's own default.
      *
      * @return self::AREA|self::VALUES|null
      */
@@ -355,7 +360,51 @@ final class Protection
             }
         }
 
+        $menu = $this->menu();
+
+        if (array_key_exists($id, $menu)) {
+            // In the menu, `true` protects the area like a list entry of the option.
+            return $menu[$id] === true
+                ? $this->declared($id) ?? ['mode' => self::AREA, 'strict' => false]
+                : self::normalize($menu[$id], $this->declared($id));
+        }
+
         return $this->declared($id);
+    }
+
+    /**
+     * The `sudo` values of the `panel.menu` option, such as
+     * `'site' => ['label' => 'Overview', 'sudo' => true]`. Kirby passes
+     * the entry on to the area's menu item and ignores the key.
+     *
+     * @return array<string, mixed>
+     */
+    private function menu(): array
+    {
+        if ($this->menu !== null) {
+            return $this->menu;
+        }
+
+        $config = $this->kirby->option('panel.menu');
+
+        // Like Kirby's own menu, a closure receives the App object.
+        if ($config instanceof Closure) {
+            try {
+                $config = $config($this->kirby);
+            } catch (Throwable) {
+                $config = null;
+            }
+        }
+
+        $entries = [];
+
+        foreach (is_array($config) ? $config : [] as $id => $entry) {
+            if (is_string($id) && is_array($entry) && array_key_exists('sudo', $entry)) {
+                $entries[$id] = $entry['sudo'];
+            }
+        }
+
+        return $this->menu = $entries;
     }
 
     /** @return array{mode: self::AREA|self::VALUES, strict: bool}|null */
@@ -370,15 +419,21 @@ final class Protection
 
     /**
      * `true` and `'area'` protect the whole area, `'values'` only its values.
-     * An array sets the mode and whether the unlock is strict, such as
-     * `['mode' => 'values', 'strict' => true]`. Keys it leaves out keep the
-     * area's own default. Anything else needs no sudo mode.
+     * `'strict'` keeps the area's own mode and asks for a strict unlock, like
+     * `sudo: strict` in a blueprint. An array sets the mode and whether the
+     * unlock is strict, such as `['mode' => 'values', 'strict' => true]`.
+     * Keys it leaves out keep the area's own default. Anything else needs no
+     * sudo mode.
      *
      * @param array{mode: self::AREA|self::VALUES, strict: bool}|null $default
      * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
      */
     private static function normalize(mixed $value, ?array $default = null): ?array
     {
+        if ($value === self::STRICT) {
+            $value = ['strict' => true];
+        }
+
         if (is_array($value)) {
             $mode = array_key_exists('mode', $value)
                 ? self::modeOf($value['mode'])
@@ -412,8 +467,8 @@ final class Protection
     }
 
     /**
-     * Plugins opt in with `'sudo' => true`, `'area'`, `'values'` or an array
-     * with `mode` and `strict` in their area definition.
+     * Plugins opt in with `'sudo' => true`, `'area'`, `'values'`, `'strict'`
+     * or an array with `mode` and `strict` in their area definition.
      *
      * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
      */
