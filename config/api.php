@@ -13,7 +13,8 @@ use Kirby\Exception\PermissionException;
  * The Panel reads the state, starts a verification, unlocks with the
  * result, extends sudo mode after activity and locks it again. A
  * verification names the Panel path it unlocks, so that it also unlocks
- * the strict scopes of that path.
+ * the strict scopes of that path. A lock that names a path ends only the
+ * strict unlock of that path.
  */
 $sudo = static function (): Sudo {
     return Sudo::current() ?? throw new PermissionException(
@@ -98,8 +99,16 @@ return [
     [
         'pattern' => 'sudo/lock',
         'method' => 'POST',
-        'action' => function () use ($sudo, $input) {
+        // With `path`, ends only the strict unlock of that Panel path, and sudo mode goes on.
+        'action' => function () use ($sudo, $input, $scopes) {
             $session = $sudo();
+
+            if (is_string($input('path'))) {
+                $session->forget($scopes());
+
+                return $session->state();
+            }
+
             $session->lock($input('reason') === 'timeout' ? 'timeout' : 'manual');
 
             return $session->state();

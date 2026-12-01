@@ -8,86 +8,55 @@ use Kirby\Cms\App;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Panel\Ui\Button\ViewButtons;
 use Kirby\Panel\Ui\View;
-use Kirby\Toolkit\I18n;
 
 /**
- * The `sudo` view button for pages, the site, users and files.
+ * The `sudo` view button.
  *
- * A custom blueprint places it with `- sudo` in its `buttons` list. It offers to
- * unlock while a field of the view is locked, also when only a strict
- * unlock is missing. Otherwise it is not shown: the lock button in the
- * Panel menu shows the countdown and locks again. With the menu button
- * turned off, the view button locks instead.
+ * Every view that needs sudo mode shows it in its header: Unlock while the
+ * view is locked, also when only its strict unlock is missing. Once a strict
+ * view is open, Lock ends only the view's own unlock. Other views hide it
+ * once open, and the lock button in the Panel menu locks sudo mode. Without
+ * the menu button, they offer Lock, which locks sudo mode.
+ *
+ * Kirby Sudo adds it to Kirby's default buttons of the views it protects.
+ * A custom blueprint or `panel.viewButtons` list places it with `- sudo`.
+ * The Panel adds it to the header of any other protected view, such as a
+ * plugin view. On a view that needs no sudo mode, it shows nothing.
  */
 final class ViewButton
 {
-    /** Extend only Kirby's default model buttons. A custom list controls its own placement. */
+    /** Extend only Kirby's default buttons. A custom list controls its own placement. */
     public static function addToDefaults(View $view): void
     {
         $buttons = $view->buttons;
-        if ($buttons instanceof ViewButtons === false || is_array($buttons->buttons) === false) {
+        if ($buttons instanceof ViewButtons === false || is_array($buttons->buttons) === false || $buttons->view === null) {
             return;
         }
 
+        $kirby = App::instance();
         $model = $buttons->model;
-        if (
-            $model instanceof ModelWithContent &&
-            $buttons->view !== null &&
-            $model->blueprint()->buttons() === null &&
-            $model->kirby()->option('panel.viewButtons.' . $buttons->view) === null
-        ) {
+
+        if ($kirby->option('panel.viewButtons.' . $buttons->view) !== null) {
+            return;
+        }
+
+        if ($model instanceof ModelWithContent && $model->blueprint()->buttons() !== null) {
+            return;
+        }
+
+        if (in_array('sudo', $buttons->buttons, true) === false) {
             array_unshift($buttons->buttons, 'sudo');
         }
     }
 
-    /** @return array<string, mixed>|null */
-    public static function for(?ModelWithContent $model): ?array
-    {
-        $sudo = Sudo::current();
-
-        if ($model === null || $sudo === null) {
-            return null;
-        }
-
-        $protection = Protection::for(App::instance());
-
-        // A protected model shows a locked view with its own unlock button.
-        if ($protection->model($model) || $protection->fields($model) === []) {
-            return null;
-        }
-
-        if ($sudo->unlocked() === false) {
-            return self::button('unlock', strict: false);
-        }
-
-        $strict = $protection->strictFields($model) !== [];
-
-        if ($strict && $sudo->allows([Scope::model($model)]) === false) {
-            return self::button('unlock', strict: true);
-        }
-
-        if (App::instance()->option('grommasdietz.sudo.menu', true) === false) {
-            return self::button('lock', strict: $strict);
-        }
-
-        return null;
-    }
-
     /**
-     * @param 'unlock'|'lock' $action
-     * @return array<string, mixed>
+     * The button for a view in a Panel session. The Panel decides what it
+     * shows from the view's `sudo` and `sudoScopes` props and the session.
+     *
+     * @return array<string, mixed>|null
      */
-    private static function button(string $action, bool $strict): array
+    public static function for(?ModelWithContent $model = null): ?array
     {
-        $unlock = $action === 'unlock';
-
-        return [
-            'component' => 'k-sudo-view-button',
-            'action' => $action,
-            'icon' => $unlock ? 'unlock' : 'lock',
-            'strict' => $strict,
-            'text' => I18n::translate($unlock ? 'grommasdietz.sudo.unlock' : 'grommasdietz.sudo.lock'),
-            'theme' => $unlock ? null : 'notice',
-        ];
+        return Sudo::current() !== null ? ['component' => 'k-sudo-view-button'] : null;
     }
 }

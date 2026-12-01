@@ -10,6 +10,7 @@ import LockedView from "./components/LockedView.vue";
 import MenuButton from "./components/MenuButton.vue";
 import UnlockDialog from "./components/UnlockDialog.vue";
 import ViewButton from "./components/ViewButton.vue";
+import { header } from "./header.js";
 import { menu } from "./menu.js";
 import { sudo } from "./sudo.js";
 
@@ -38,6 +39,7 @@ panel.plugin("grommasdietz/sudo", {
   },
   use: [
     menu,
+    header,
     {
       install(app) {
         app.config.globalProperties.$sudo = sudo;

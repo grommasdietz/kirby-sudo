@@ -1,6 +1,6 @@
 title: Admin
 
-# A custom header leaves the unlock action with the protected field.
+# A custom header without `sudo` still gets the view button first.
 buttons:
   - theme
   - settings

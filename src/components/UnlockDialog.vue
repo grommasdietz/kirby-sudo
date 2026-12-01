@@ -75,6 +75,11 @@ const icons = {
   password: "key",
 };
 
+// The Panel mounts an open dialog again when the view below it changes, as
+// it does while the view reloads after the unlock. The IDs of Kirby dialogs
+// that already unlocked keep such a copy from verifying or reloading again.
+const done = new Set();
+
 /**
  * Verifies the user with one of their own Kirby credentials.
  * Opens again what was locked, if any, once sudo mode started.
@@ -184,6 +189,8 @@ export default {
   },
 
   async mounted() {
+    if (done.has(this.dialogId())) return;
+
     await sudo.load();
     this.ready = true;
 
@@ -371,7 +378,18 @@ export default {
     finish(result) {
       if (this.settled) return;
       this.settled = true;
+
+      // A copy mounted after a closed or remounted dialog sets itself up anew.
+      const id = this.dialogId();
+      if (result && id) done.add(id);
+
       sudo.settle(result);
+    },
+
+    /** The ID of Kirby's dialog state while it shows this dialog. */
+    dialogId() {
+      const dialog = this.$panel.dialog;
+      return dialog?.component === "k-sudo-dialog" ? dialog.id : null;
     },
 
     errorText(error) {

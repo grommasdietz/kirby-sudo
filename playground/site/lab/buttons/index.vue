@@ -3,11 +3,11 @@
     <k-lab-example label="k-view-button">
       <k-view-button icon="open" text="Open" />
     </k-lab-example>
-    <k-lab-example label="k-sudo-view-button">
-      <k-sudo-view-button />
+    <k-lab-example label="k-sudo-view-button: unlock">
+      <k-sudo-view-button action="unlock" />
     </k-lab-example>
     <k-lab-example label="k-sudo-view-button: lock">
-      <k-sudo-view-button action="lock" theme="notice" />
+      <k-sudo-view-button action="lock" />
     </k-lab-example>
     <k-lab-example label="k-sudo-menu-button">
       <k-sudo-menu-button />
@@ -28,5 +28,7 @@
 <script>
 // The buttons, the unlock dialog and the locked drawer use the session of
 // the Lab: unlocking here unlocks the Panel, and the menu shows the countdown.
+// The Lab view needs no sudo mode, so the view buttons name their action.
+// Without one, a view button follows the current view and shows nothing here.
 export default {};
 </script>

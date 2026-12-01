@@ -21,7 +21,7 @@ return [
 | --- | --- | --- |
 | `methods` | `['webauthn', 'totp', 'password']` | Verification methods in order of preference. Use Kirby challenge types such as `webauthn`, `totp` or `email`, and `password`. A challenge must also be enabled in Kirby's `auth.challenges` option |
 | `timeout` | `300` | Seconds without activity until sudo mode ends, between 30 and 3600 |
-| `areas` | `[]` | Panel areas that need sudo mode, such as `['users', 'system']`. See [areas](#areas) |
+| `areas` | `[]` | Panel areas that need sudo mode, such as `['users', 'system']`. See [areas](#areas), also for `sudo` in the `panel.menu` option |
 | `api` | `[]` | API paths that need sudo mode. See [API paths](#api-paths) |
 | `credentials` | `true` | Adding passkeys or authenticator apps and changing the email address or password need sudo mode. See [credentials](#credentials) |
 | `menu` | `true` | Adds the lock button above Log out in the Panel menu. See [menu button](#menu-button) |
@@ -63,19 +63,21 @@ fields:
 
 The key applies to fields at the top level of a blueprint, not to fields nested in a structure, object or blocks field.
 
-### Unlock button
+### View button
 
-A view with locked fields shows **Unlock** in its header. Kirby Sudo adds it to Kirby's default buttons. A blueprint with its own `buttons` list places it with `sudo`:
+Every protected view shows one button in its header. It shows **Unlock** while something on the view is locked, also when only a strict unlock is missing. Once a strict view is open, it shows **Lock**, which ends only the view's own unlock. Other views hide it once open, so that locking the whole session stays with the menu button.
+
+Kirby Sudo adds it first to Kirby's default buttons, and to the header of views without them, such as plugin views. A blueprint with its own `buttons` list, or the `panel.viewButtons` option, places it with `sudo`:
 
 ```yaml
 buttons:
-  - sudo
   - preview
+  - sudo
   - settings
   - status
 ```
 
-Without `sudo` in a custom list, each locked field gets its own Unlock button. Strict fields always offer one beside their label. Once unlocked, the menu shows the countdown and offers Lock. With `'menu' => false`, the header button offers Lock instead.
+A custom list without `sudo` still gets the button first in the header, so that locked fields can always be unlocked. Locked fields have no button of their own, unless the view has no header.
 
 ## Areas
 
@@ -86,6 +88,8 @@ The `areas` option protects any Panel area by its ID, including Kirby's own: `si
     'areas' => ['users', 'system'],
 ],
 ```
+
+A site with its own Panel menu can protect an area in its menu entry instead. See [in the Panel menu](#in-the-panel-menu).
 
 In every mode, the area's dialogs, drawers, dropdowns and searches need sudo mode. Area modes apply to Panel routes. When a plugin's own API routes return protected data and do not check sudo mode themselves, add their paths to [`api`](#api-paths).
 
@@ -109,7 +113,7 @@ A map with the area ID as key replaces what the plugin declares:
     'areas' => [
         'users',                            // the plugin's mode, or the whole area
         'reports' => 'area',                // the whole area, also when the plugin uses `values`
-        'banking' => ['strict' => true],    // the plugin's mode, with a strict unlock
+        'banking' => 'strict',              // the plugin's mode, with a strict unlock
         'notes'   => false,                 // no sudo mode
     ],
 ],
@@ -119,26 +123,48 @@ A map with the area ID as key replaces what the plugin declares:
 | --- | --- |
 | `'area'` or `true` | Locks the whole area |
 | `'values'` | Locks only the values. A plugin without support for it still shows them in its views, so use `'area'` there |
-| `['mode' => …, 'strict' => …]` | Sets the mode, the [strict unlock](#strict-unlocks) or both. A key it leaves out keeps the plugin's choice |
+| `'strict'` | Keeps the plugin's mode, or the whole area without one, and asks for a [strict unlock](#strict-unlocks) |
+| `['mode' => …, 'strict' => …]` | Sets the mode, the strict unlock or both. A key it leaves out keeps the plugin's choice |
 | `false` | Needs no sudo mode |
+
+### In the Panel menu
+
+Kirby's `panel.menu` option lists the areas of the Panel menu. An entry with the area ID as key can set `sudo` too, next to the label or icon it changes. Kirby ignores the key without Kirby Sudo:
+
+```php
+return [
+    'panel' => [
+        'menu' => [
+            'site'    => ['label' => 'Overview', 'sudo' => true],
+            'banking' => ['sudo' => 'strict'],
+            'users',
+            'system',
+        ],
+    ],
+];
+```
+
+`sudo` takes the same values as the `areas` option, except that `true` keeps the plugin's mode, like a list entry of `areas`. A closure for `panel.menu` works as well. When the `areas` option names the same area, the `areas` option wins.
+
+Only areas have a mode, so `sudo` on a custom menu item, such as a link, has no effect. An area that the menu leaves out is protected with the `areas` option.
 
 ### Areas from other plugins
 
-Any Panel area can be listed by its ID, whether or not its plugin knows about Kirby Sudo. Kirby Sudo then locks its views, dialogs, drawers, dropdowns and searches. Add the plugin's API paths to `api` as well, since a plugin without built-in support does not check sudo mode in its own routes.
+Any Panel area can be listed by its ID, in the `areas` option or in its `panel.menu` entry, whether or not its plugin knows about Kirby Sudo. Kirby Sudo then locks its views, dialogs, drawers, dropdowns and searches. Add the plugin's API paths to `api` as well, since a plugin without built-in support does not check sudo mode in its own routes.
 
-[Kirby Blueprint Areas](https://github.com/grommasdietz/kirby-blueprint-areas), for example, creates one area per blueprint in `site/blueprints/areas`. For `settings.yml`:
+[Kirby Blueprint Areas](https://github.com/grommasdietz/kirby-blueprint-areas) 4.1 or later creates one area per blueprint in `site/blueprints/areas` and reads `sudo` in it, like a page or site blueprint. Its own API routes check sudo mode, so no `api` paths are needed:
 
-```php
-'grommasdietz.sudo' => [
-    'areas' => ['settings'],
-    'api'   => [
-        'grommasdietz/blueprint-areas/blueprints/settings',
-        'grommasdietz/blueprint-areas/blueprints/settings/*',
-    ],
-],
+```yaml
+# site/blueprints/areas/settings.yml
+title: Settings
+
+fields:
+  apiKey:
+    type: text
+    sudo: true
 ```
 
-With its `panel.areaPrefix` option, the area ID includes the prefix, such as `blueprint-areas-settings`, while the API paths keep the blueprint name. Blueprint areas are locked as a whole. A `sudo` key on a field of an area blueprint has no effect, as Kirby Sudo reads the blueprint of the model that stores the values.
+`sudo` at the top of the blueprint locks the whole area. On fields, the area stays open in `values` mode and leaves the values of locked fields out itself. `strict` asks for a strict unlock in both places. The `areas` option still overrides what the blueprint sets. With Blueprint Areas' `panel.areaPrefix` option, the area ID includes the prefix, such as `blueprint-areas-settings`.
 
 ## Strict unlocks
 
@@ -167,11 +193,12 @@ fields:
 | --- | --- |
 | Moves between views of the strict area, or opens a dialog or drawer in it | Stays |
 | Saves, or the Panel reloads the view | Stays |
+| Chooses Lock in the view's header | Ends. Sudo mode goes on for everything else |
 | Leaves for another view, also with Back | Ends. Coming back asks again |
 | Reloads the browser, opens a new tab or a bookmark | Asks again |
 | Another tab of the same browser enters or leaves the strict area | Ends for both tabs, as the unlock belongs to the session |
 
-A verification in a strict view, from its placeholder, the view button or the menu, unlocks sudo mode and the strict view together. When sudo mode is already on, it asks for the strict unlock only. Strict unlocks have no countdown of their own and end with sudo mode at the latest.
+A verification in a strict view, from the view button or the menu, unlocks sudo mode and the strict view together. When sudo mode is already on, the menu counts down and offers Lock, while the view button still offers **Unlock** and asks for the strict unlock only. Strict unlocks have no countdown of their own and end with sudo mode at the latest.
 
 ## API paths
 
@@ -193,7 +220,7 @@ A user with a password unlocks with it and then adds a passkey. On a site where 
 
 ## Menu button
 
-Kirby Sudo adds **Unlock** above Log out in the Panel menu. While unlocked, it counts down and offers **Lock**. A custom `panel.menu` option places it with `Sudo::menuButton()`:
+Kirby Sudo adds **Unlock** above Log out in the Panel menu. It shows sudo mode of the session, whatever the current view needs: while unlocked, it counts down and offers **Lock**, also on a strict view that still needs its own unlock. A custom `panel.menu` option places it with `Sudo::menuButton()`:
 
 ```php
 use GrommasDietz\Sudo\Sudo;
@@ -210,7 +237,7 @@ return [
 
 Any other Kirby button opens the unlock dialog with `dialog: 'sudo'`.
 
-With `'menu' => false`, the menu has no button. Locked views and fields then show their own Unlock button, and views with protected fields offer Lock in their header. Plugin areas in `values` mode may unlock through the menu button only, so check them before turning it off.
+With `'menu' => false`, the menu has no button, and the [view button](#view-button) of each protected view is the only way to unlock and lock. Open views then keep it as **Lock**, which locks sudo mode except on a strict view. The remaining time is not shown.
 
 ## Hooks
 

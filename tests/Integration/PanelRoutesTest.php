@@ -30,9 +30,11 @@ final class PanelRoutesTest extends SudoTestCase
         self::assertArrayNotHasKey('apikey', $view['props']['versions']['latest']);
         self::assertArrayNotHasKey('apikey', $view['props']['versions']['changes']);
         self::assertSame('Public notes', $view['props']['versions']['latest']['notes']);
-        // Kirby's default buttons get the unlock button first.
+        // Kirby's default buttons get the view button first. The Panel shows Unlock.
         self::assertSame('k-sudo-view-button', $view['props']['buttons'][0]['component']);
-        self::assertSame('unlock', $view['props']['buttons'][0]['props']['action']);
+        self::assertArrayNotHasKey('action', $view['props']['buttons'][0]['props']);
+        // Sudo mode alone unlocks the view, which has no strict scope.
+        self::assertArrayNotHasKey('sudoScopes', $view['props']);
         self::assertStringNotContainsString('playground-api-key-4711', json_encode($view, JSON_THROW_ON_ERROR));
 
         $this->unlock($user);
@@ -40,7 +42,9 @@ final class PanelRoutesTest extends SudoTestCase
 
         self::assertSame('text', $view['props']['tab']['columns'][0]['fields']['apikey']['type']);
         self::assertSame('playground-api-key-4711', $view['props']['versions']['latest']['apikey']);
-        self::assertNotContains('k-sudo-view-button', array_column($view['props']['buttons'], 'component'));
+        // The same button offers Lock once the view is open.
+        self::assertSame('k-sudo-view-button', $view['props']['buttons'][0]['component']);
+        self::assertTrue($view['props']['sudo']);
     }
 
     public function testACustomButtonsOptionPlacesTheButtonItself(): void
@@ -72,6 +76,25 @@ final class PanelRoutesTest extends SudoTestCase
         // The fixed key tells the Panel not to add the button above Log out again.
         self::assertSame(['component' => 'k-sudo-menu-button', 'key' => 'sudo', 'props' => []], $menu[1]);
         self::assertCount(1, array_filter($menu, fn (mixed $item): bool => is_array($item) && ($item['key'] ?? null) === 'sudo'));
+    }
+
+    public function testAPanelMenuEntryProtectsItsArea(): void
+    {
+        $this->boot(props: [
+            'path' => 'panel/site',
+            'options' => ['panel' => ['menu' => ['site' => ['label' => 'Overview', 'sudo' => true], 'users']]],
+            'request' => ['query' => ['_json' => '1']],
+        ]);
+        $user = $this->signIn();
+
+        $panel = $this->panel('site');
+        self::assertSame('k-sudo-view', $panel['view']['component']);
+        // Kirby passes the entry on to the menu item and ignores the key.
+        self::assertSame('Overview', $panel['menu'][0]['props']['text']);
+        self::assertSame('k-users-view', $this->panel('users')['view']['component']);
+
+        $this->unlock($user);
+        self::assertSame('k-site-view', $this->panel('site')['view']['component']);
     }
 
     public function testProtectedModelsShowALockedViewWithTheirTitle(): void
@@ -168,8 +191,26 @@ final class PanelRoutesTest extends SudoTestCase
 
         $this->unlock($user);
 
-        self::assertSame('k-users-view', $this->panel('users')['view']['component']);
-        self::assertSame('k-page-view', $this->panel('pages/about')['view']['component']);
+        $users = $this->panel('users')['view'];
+        self::assertSame('k-users-view', $users['component']);
+        // Kirby's own area views get the view button among their default buttons too.
+        self::assertSame('k-sudo-view-button', $users['props']['buttons'][0]['component']);
+        self::assertSame(1, array_count_values(array_column($users['props']['buttons'], 'component'))['k-sudo-view-button']);
+
+        $about = $this->panel('pages/about')['view'];
+        self::assertSame('k-page-view', $about['component']);
+        self::assertSame('k-sudo-view-button', $about['props']['buttons'][0]['component']);
+    }
+
+    public function testAnUnprotectedViewKeepsKirbysButtons(): void
+    {
+        $this->request('panel/pages/about');
+        $this->signIn();
+
+        $view = $this->panel('pages/about')['view'];
+
+        self::assertArrayNotHasKey('sudo', $view['props']);
+        self::assertNotContains('k-sudo-view-button', array_column($view['props']['buttons'], 'component'));
     }
 
     public function testKirbysOwnDialogsDrawersAndDropdownsOfAProtectedPage(): void

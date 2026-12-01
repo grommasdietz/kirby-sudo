@@ -27,6 +27,7 @@ return [
     'grommasdietz.sudo.view.title' => 'Protected content',
     'grommasdietz.sudo.view.text' => 'Confirm it is you to open this.',
     'grommasdietz.sudo.view.strict' => 'Confirm again that it is you to open this. It locks again when you leave.',
+    'grommasdietz.sudo.view.lock' => 'Lock this view again. Other protected content stays unlocked.',
     'grommasdietz.sudo.field.strict' => 'Protected. Confirm again that it is you to view and edit. It locks again when you leave.',
     'grommasdietz.sudo.notification.unlocked' => 'Unlocked for {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Protected content was locked after inactivity',

@@ -151,13 +151,16 @@ function conceal() {
 
   if (protectedView && !view.props.sudoLocked && view.component !== "k-sudo-view") {
     const layout = view.props.sudoLayout;
+    // The header button of the locked view still knows what unlocks it.
+    const sudoScopes = scopesOf(view.props.sudoScopes);
+    const props = { sudo: true, sudoScopes };
     view.set({
       component: layout ? "k-sudo-area-layout" : "k-sudo-view",
       path: view.path,
       query: view.query,
       props: layout
-        ? { sudo: true, sudoLocked: true, view: view.component, layout }
-        : { sudo: true },
+        ? { ...props, sudoLocked: true, view: view.component, layout }
+        : props,
     });
   }
 
@@ -184,7 +187,13 @@ function reveal() {
   view.set({
     ...view.state(),
     component: "k-sudo-area-layout",
-    props: { sudo: true, sudoLocked: true, view: view.component, layout },
+    props: {
+      sudo: true,
+      sudoLocked: true,
+      sudoScopes: scopesOf(props.sudoScopes),
+      view: view.component,
+      layout,
+    },
   });
 }
 
@@ -228,6 +237,8 @@ let grantRevision = 0;
  * `unlocked` marks the answer to a verification or to an unlock button. The
  * view reloads then, even when sudo mode was on already: the verification
  * may have added a strict scope that this tab still listed from before.
+ * The source `forget` marks the answer to a view's own lock, which ends a
+ * strict unlock while sudo mode goes on.
  */
 function update(next, {
   local = true, share = true, source = "action", unlocked = false,
@@ -256,9 +267,10 @@ function update(next, {
 
   // An explicit lock also restores the redacted view if another tab already
   // locked or this tab had not finished reading the initial grant.
-  if (!known && source !== "lock") return;
-  if (source === "lock" || was !== shown || added || (unlocked && shown)) {
-    refresh(shown && !removed, { local });
+  const locking = source === "lock" || source === "forget";
+  if (!known && !locking) return;
+  if (locking || was !== shown || added || (unlocked && shown)) {
+    refresh(shown && !removed && !locking, { local });
   } else if (removed && source !== "load") {
     // The navigating tab already rendered its new view on the server.
     refresh(false, { local });
@@ -580,11 +592,18 @@ async function unlock({ path = viewPath(), force = false, retry } = {}) {
 /**
  * Hide server-rendered content immediately. Reload the current view and
  * notify other tabs only after the server confirms the lock.
+ *
+ * With `path`, only the strict unlock of that Panel path ends, usually the
+ * current view's. Sudo mode goes on for everything else.
  */
-async function lock() {
+async function lock({ path } = {}) {
   conceal();
   try {
-    apply(await post("sudo/lock"), { local: false, source: "lock" });
+    if (typeof path === "string") {
+      apply(await post("sudo/lock", { path }), { local: false, source: "forget" });
+    } else {
+      apply(await post("sudo/lock"), { local: false, source: "lock" });
+    }
     await refreshing;
   } catch (error) {
     panel().error(error);
