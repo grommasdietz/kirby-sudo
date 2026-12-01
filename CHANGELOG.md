@@ -3,6 +3,16 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## [1.1.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+### Features
+
+* unlock each protected view from its header ([e0631a4](https://github.com/grommasdietz/kirby-sudo/commit/e0631a46227f498451f3b282942b490653b5d766))
+
+### Bug Fixes
+
+* **panel:** verify once when the view mounts the unlock dialog again ([5683d65](https://github.com/grommasdietz/kirby-sudo/commit/5683d65acef0256e09d03b24826b578bb2328e6f))
+
 ## [1.0.0](https://github.com/grommasdietz/kirby-sudo/compare/v0.4.2...v1.0.0) (2026-11-30)
 
 - First stable release. Options, blueprint `sudo` values, the PHP API, the plugin integration and the `k-sudo-*` Panel components follow semantic versioning from now on.
