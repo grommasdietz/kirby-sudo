@@ -118,8 +118,8 @@ The view keeps its own component and replaces only the values. Kirby Sudo offers
 
 ```html
 <k-section :label="$t('reports.revenue')">
-  <k-sudo-locked-stats v-if="sudoLocked" :labels="stats.map(({ label }) => label)" />
-  <k-stats v-else :reports="stats" />
+  <k-sudo-locked-stats v-if="sudoLocked" :reports="stats" size="medium" class="k-reports-stats" />
+  <k-stats v-else :reports="stats" size="medium" class="k-reports-stats" />
 </k-section>
 
 <k-section :label="$t('reports.invoices')">
@@ -130,9 +130,11 @@ The view keeps its own component and replaces only the values. Kirby Sudo offers
 
 | Component | Instead of | Shows |
 | --- | --- | --- |
-| `k-sudo-locked-stats` | `k-stats` | The stat labels with a lock icon. Prop `labels` |
+| `k-sudo-locked-stats` | `k-stats` | The stat labels with a lock icon. Props `reports` and `size`, the same as the real stats', or `labels` |
 | `k-sudo-locked-table` | `k-table` | The table headers and a locked message. Prop `columns`, the same as the real table's |
 | `k-sudo-locked-list` | `k-items` or any list | Kirby's empty state with a locked message |
+
+Give each stand-in the same props and class as the component it replaces, so the grid keeps its columns. `k-sudo-locked-stats` keeps one stat for each report, with its label and a lock icon. It drops values, info, themes, icons and actions, so the reports a view builds while locked may leave them empty. The columns stay as they are, and the stats are only shorter without their values.
 
 For any other part, `k-sudo-locked` shows a locked message with an Unlock button and emits `unlocked`:
 

@@ -11,10 +11,10 @@
     </k-lab-example>
 
     <k-lab-example label="k-stats">
-      <k-stats :reports="reports" />
+      <k-stats :reports="reports" class="k-lab-stats" size="medium" />
     </k-lab-example>
     <k-lab-example label="k-sudo-locked-stats">
-      <k-sudo-locked-stats :labels="reports.map((report) => report.label)" />
+      <k-sudo-locked-stats :reports="reports" class="k-lab-stats" size="medium" />
     </k-lab-example>
 
     <k-lab-example label="k-table">
@@ -35,7 +35,8 @@
 
 <script>
 // Each Kirby Sudo placeholder next to the Kirby component it stands in for.
-// The placeholders keep the labels and columns and drop every value.
+// The placeholders keep the labels and columns and drop every value. The
+// stats share their reports, size and a two-column grid of their own.
 export default {
   computed: {
     columns() {
@@ -52,8 +53,9 @@ export default {
     },
     reports() {
       return [
-        { label: "Revenue by month", value: "€ 12,400", info: "+8 %" },
-        { label: "Open invoices", value: "3" },
+        { label: "Revenue by month", value: "€ 12,400", info: "+8 %", icon: "chart", theme: "positive" },
+        { label: "Open invoices", value: "3", icon: "file" },
+        { label: "Overdue", value: "1", theme: "negative", click: () => {} },
       ];
     },
     rows() {
@@ -65,3 +67,9 @@ export default {
   },
 };
 </script>
+
+<style>
+.k-lab-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+</style>
