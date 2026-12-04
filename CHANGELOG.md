@@ -3,6 +3,12 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## [1.2.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+### Features
+
+* **panel:** let locked stats take the props of k-stats ([ccb8516](https://github.com/grommasdietz/kirby-sudo/commit/ccb85168f6801d5d10fe7a70109e2cfdad2cf6ef))
+
 ## [1.1.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 ### Features
