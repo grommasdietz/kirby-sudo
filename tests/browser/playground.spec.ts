@@ -182,7 +182,18 @@ test.describe("Playground variants", () => {
 
     await page.goto("/panel/lab/site/placeholders");
     await expect(page.locator(".k-sudo-locked")).toHaveCount(3);
-    await expect(page.locator(".k-sudo-locked-stats .k-stat")).toHaveCount(2);
+    // Locked stats take the props of `k-stats` and keep its grid, with only the labels.
+    const stats = page.locator(".k-stats:not(.k-sudo-locked-stats)");
+    const lockedStats = page.locator(".k-sudo-locked-stats");
+    await expect(lockedStats.locator(".k-stat")).toHaveCount(3);
+    await expect(lockedStats.locator(".k-stat-label")).toHaveText(["Revenue by month", "Open invoices", "Overdue"]);
+    await expect(lockedStats.locator(".k-icon[data-type=lock]")).toHaveCount(3);
+    await expect(lockedStats.locator(".k-icon:not([data-type=lock]), .k-stat-value, .k-stat-info, [data-theme], button")).toHaveCount(0);
+    await expect(lockedStats).toHaveClass(/k-lab-stats/);
+    await expect(lockedStats).toHaveAttribute("data-size", "medium");
+    const columns = (list: typeof stats) => list.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+    expect(await columns(stats)).toBe(2);
+    expect(await columns(lockedStats)).toBe(2);
     await expect(page.locator(".k-sudo-locked-table")).toContainText("Data is locked.");
     await expect(page.locator(".k-sudo-locked-list")).toContainText("Data is locked.");
 
