@@ -216,7 +216,6 @@ final class PanelGuard
         }
 
         if (is_array($result) && is_string($result['component'] ?? null)) {
-            /** @var array<array-key, mixed> $props */
             $props = is_array($result['props'] ?? null) ? $result['props'] : [];
             $props['sudo'] = true;
 
