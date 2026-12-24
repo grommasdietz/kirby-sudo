@@ -26,7 +26,7 @@ Compiled Panel assets must be committed because both Composer installs and GitHu
 
 ## Third-party notices
 
-After changing dependencies, run `php tools/generate-third-party-notices.php` and review [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Retain attribution for bundled assets.
+After changing dependencies, run `composer notices:generate` and review [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Retain attribution for bundled assets.
 
 ## Release checklist
 
