@@ -11,6 +11,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Mit Passkey entsperren',
     'grommasdietz.sudo.menu.locked' => 'Geschützte Inhalte entsperren',
     'grommasdietz.sudo.menu.unlocked' => 'Jetzt sperren. Geschützte Inhalte sperren sich nach {duration} ohne Aktivität.',
+    'grommasdietz.sudo.menu.limited' => 'Jetzt sperren. Geschützte Inhalte sperren sich nach Ablauf der Zeit, auch während du aktiv bist.',
     'grommasdietz.sudo.passkey.dismissed' => 'Wähle erneut „Entsperren“, um eine andere Methode zu verwenden.',
     'grommasdietz.sudo.passkey.text' => 'Dein Browser fragt nach dem Passkey dieses Kontos, zum Beispiel per Fingerabdruck oder Gesicht.',
     'grommasdietz.sudo.passkey.unsupported' => 'Dieser Browser unterstützt keine Passkeys. Wähle eine andere Methode.',
@@ -31,6 +32,7 @@ return [
     'grommasdietz.sudo.field.strict' => 'Geschützt. Bestätige erneut, dass du es bist, um anzuzeigen und zu bearbeiten. Es sperrt sich wieder, sobald du es verlässt.',
     'grommasdietz.sudo.notification.unlocked' => 'Für {duration} entsperrt',
     'grommasdietz.sudo.notification.timeout' => 'Geschützte Inhalte wurden nach Inaktivität gesperrt',
+    'grommasdietz.sudo.notification.duration' => 'Geschützte Inhalte wurden nach Ablauf der Zeit gesperrt',
 
     'error.grommasdietz.sudo.required' => 'Bestätige, dass du es bist. Entsperre geschützte Inhalte und versuche es erneut.',
     'error.grommasdietz.sudo.failed' => 'Die Bestätigung ist fehlgeschlagen. Versuche es erneut.',

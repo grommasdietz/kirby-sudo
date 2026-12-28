@@ -40,11 +40,12 @@ export default {
     },
 
     title() {
-      return this.unlocked
-        ? this.$t("grommasdietz.sudo.menu.unlocked", {
-            duration: duration(sudo.state.timeout),
-          })
-        : this.$t("grommasdietz.sudo.menu.locked");
+      if (!this.unlocked) return this.$t("grommasdietz.sudo.menu.locked");
+      if (sudo.limited) return this.$t("grommasdietz.sudo.menu.limited");
+
+      return this.$t("grommasdietz.sudo.menu.unlocked", {
+        duration: duration(sudo.state.timeout),
+      });
     },
   },
 

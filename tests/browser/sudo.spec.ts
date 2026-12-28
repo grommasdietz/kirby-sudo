@@ -510,6 +510,52 @@ test.describe("Sudo mode", () => {
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText("5:00");
   });
 
+  test("a duration ends sudo mode while the user is active", async ({ page }) => {
+    // The playground sets no `duration`, so the answers of the server get
+    // the limit of a site that allows seven minutes.
+    let grant = { expiresIn: 300, endsIn: 420 };
+    let touches = 0;
+    await page.route(/\/api\/sudo(\/\w+)?(\?|$)/, async (route) => {
+      if (route.request().url().includes("/sudo/touch")) touches++;
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({
+        response,
+        json: json.unlocked === true ? { ...json, ...grant } : json,
+      });
+    });
+
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+    await expect(page.locator(".k-page-view")).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute("title", /without activity/);
+
+    // Activity extends the countdown, but only up to the limit.
+    await page.clock.fastForward("03:00");
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(2:00|1:5\d)$/);
+    grant = { expiresIn: 240, endsIn: 240 };
+    const touched = page.waitForResponse((response) => response.url().includes("/sudo/touch"));
+    await page.mouse.click(700, 500);
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(4:00|3:5\d)$/);
+    await touched;
+    await expect(menuButton(page)).toHaveAttribute("title", /also while you are active/);
+
+    // From then on, activity neither resets it nor reaches the server.
+    await page.clock.fastForward("01:00");
+    await page.mouse.click(700, 500);
+    await page.clock.fastForward("00:10");
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^2:(50|4\d)$/);
+    expect(touches).toBe(1);
+
+    // End the fixture's server grant without notifying the browser.
+    await api(page, "post", "sudo/lock");
+    await page.clock.fastForward("03:00");
+    await expect(page.locator(".k-sudo-view")).toBeVisible();
+    await expect(page.locator(".k-panel-notification")).toContainText("the time was up");
+  });
+
   test("adding a passkey or authenticator needs sudo mode", async ({ page }) => {
     await login(page);
     await page.goto("/panel/account");

@@ -22,7 +22,8 @@ use Throwable;
  * A user enters sudo mode by completing one of their own Kirby credentials
  * again: a passkey, an authenticator code, the password or another enabled
  * Kirby challenge. The grant belongs to the session and the user and ends
- * after `timeout` seconds without activity, on lock or on logout.
+ * after `timeout` seconds without activity, `duration` seconds after the
+ * verification when the site sets one, on lock or on logout.
  *
  * Plugins check it with `Sudo::active()` or `Sudo::ensure()`. With the ID
  * of their Panel area, both follow how the site protects that area.
@@ -243,11 +244,25 @@ final class Sudo
         return $available;
     }
 
+    /** Seconds without activity until sudo mode ends, never longer than `duration()`. */
     public function timeout(): int
     {
         $timeout = (int) $this->kirby->option('grommasdietz.sudo.timeout', self::DEFAULT_TIMEOUT);
+        $timeout = min(self::MAX_TIMEOUT, max(self::MIN_TIMEOUT, $timeout));
+        $duration = $this->duration();
 
-        return min(self::MAX_TIMEOUT, max(self::MIN_TIMEOUT, $timeout));
+        return $duration === false ? $timeout : min($timeout, $duration);
+    }
+
+    /**
+     * Seconds after a verification until sudo mode ends, whatever the
+     * activity, or false without such a limit.
+     */
+    public function duration(): int|false
+    {
+        $duration = $this->kirby->option('grommasdietz.sudo.duration', false);
+
+        return $duration === false || $duration === null ? false : max(self::MIN_TIMEOUT, (int) $duration);
     }
 
     public function unlocked(): bool
@@ -268,7 +283,8 @@ final class Sudo
             return 0;
         }
 
-        return max(0, $grant['expires'] - time());
+        // Activity moves `expires`. The limit follows the verification alone.
+        return max(0, min($grant['expires'], $this->limit($grant) ?? $grant['expires']) - time());
     }
 
     /**
@@ -323,13 +339,20 @@ final class Sudo
     /**
      * Public state for the Panel. Contains no secrets.
      *
-     * @return array{unlocked: bool, expiresIn: int, timeout: int, methods: list<string>, menu: bool, scopes: list<string>}
+     * `endsIn` are the seconds until sudo mode ends whatever the activity,
+     * or null while locked or without a `duration`.
+     *
+     * @return array{unlocked: bool, expiresIn: int, endsIn: int|null, timeout: int, methods: list<string>, menu: bool, scopes: list<string>}
      */
     public function state(): array
     {
+        $grant = $this->session()->get(self::GRANT);
+        $limit = $this->unlocked() && is_array($grant) ? $this->limit($grant) : null;
+
         return [
             'unlocked' => $this->unlocked(),
             'expiresIn' => $this->remaining(),
+            'endsIn' => $limit !== null ? max(0, $limit - time()) : null,
             'timeout' => $this->timeout(),
             'methods' => $this->methods(),
             'menu' => $this->kirby->option('grommasdietz.sudo.menu', true) !== false,
@@ -337,7 +360,7 @@ final class Sudo
         ];
     }
 
-    /** Extends sudo mode after activity. A locked session stays locked. */
+    /** Extends sudo mode after activity, up to `duration()`. A locked session stays locked. */
     public function touch(): void
     {
         $session = $this->session();
@@ -517,6 +540,23 @@ final class Sudo
             'user' => $this->user,
             'method' => $method,
         ]);
+    }
+
+    /**
+     * When sudo mode ends whatever the activity, or null without a limit. A
+     * grant without a verification time has already reached it.
+     *
+     * @param array<array-key, mixed> $grant
+     */
+    private function limit(array $grant): ?int
+    {
+        $duration = $this->duration();
+
+        if ($duration === false) {
+            return null;
+        }
+
+        return is_int($grant['verifiedAt'] ?? null) ? $grant['verifiedAt'] + $duration : 0;
     }
 
     private function failed(string $method): void

@@ -7,7 +7,7 @@ Sudo mode protects a signed-in Panel session against someone who uses it without
 - **The server decides.** A locked session never receives protected views, model content or protected field values from the Panel, and the API answers `423`. The Panel only mirrors the server state.
 - **Kirby's own credentials.** Unlocking uses the user's passkey, authenticator code, password or another enabled Kirby challenge, with Kirby's verification code.
 - **Relocking an open view.** Choosing Lock, in the menu or in the view's header, immediately removes the protected values from the current server-rendered view. Other tabs do the same when they receive the confirmed lock. Areas in `values` mode keep their layout from props that hold only labels, layout and navigation, until the server supplies the locked view at the same location.
-- **Bound to the session and user.** The grant lives in the session, belongs to the user who unlocked and ends after the timeout, on lock or on logout. When a tab's countdown expires, the server checks whether another tab extended the grant. Another user in the same browser starts locked.
+- **Bound to the session and user.** The grant lives in the session, belongs to the user who unlocked and ends after the timeout, after the `duration` when the site sets one, on lock or on logout. When a tab's countdown expires, the server checks whether another tab extended the grant. Another user in the same browser starts locked.
 - **Single use.** A passkey challenge works once, and a completed verification cannot be replayed.
 - **Rate limited.** Failed attempts count against Kirby's login rate limit for the user's email address. Each sent email code counts as well. Users are never signed out by a failed attempt, as the API never answers `401`.
 - **Writes are checked.** A locked session cannot save or publish changes to a protected field, or change any field of a protected model, through the Panel, the API or Kirby's update methods.
@@ -18,6 +18,7 @@ Sudo mode protects a signed-in Panel session against someone who uses it without
 
 Sudo mode guards the Panel and Kirby's API for signed-in users. It does not hide content elsewhere:
 
+- **Continued activity.** Activity extends sudo mode, by default without a limit. Someone who takes over an unlocked session can keep it unlocked. Set [`duration`](./configuration.md#time-limits) to ask for a new verification after a fixed time. The server enforces it, whatever the Panel or a script sends.
 - **Templates and PHP.** Protected values are still content. Templates, snippets, other plugins and the CLI can read them.
 - **Field values through the API.** A protected field hides its value from the Panel and refuses changes. Kirby's REST API still returns it with the model's content. Protect the whole model, or add the path to the `api` option, when a value must never leave the server without confirmation.
 - **KQL.** A query can read any content. Add `query` to the `api` option when the KQL plugin is installed.

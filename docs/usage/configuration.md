@@ -7,6 +7,7 @@ return [
     'grommasdietz.sudo' => [
         'methods'     => ['webauthn', 'totp', 'password'],
         'timeout'     => 300,
+        'duration'    => false,
         'areas'       => [],
         'api'         => [],
         'credentials' => true,
@@ -21,6 +22,7 @@ return [
 | --- | --- | --- |
 | `methods` | `['webauthn', 'totp', 'password']` | Verification methods in order of preference. Use Kirby challenge types such as `webauthn`, `totp` or `email`, and `password`. A challenge must also be enabled in Kirby's `auth.challenges` option |
 | `timeout` | `300` | Seconds without activity until sudo mode ends, between 30 and 3600 |
+| `duration` | `false` | Seconds after unlocking until sudo mode ends, whatever the activity, at least 30. `false` sets no limit. See [time limits](#time-limits) |
 | `areas` | `[]` | Panel areas that need sudo mode, such as `['users', 'system']`. See [areas](#areas), also for `sudo` in the `panel.menu` option |
 | `api` | `[]` | API paths that need sudo mode. See [API paths](#api-paths) |
 | `credentials` | `true` | Adding passkeys or authenticator apps and changing the email address or password need sudo mode. See [credentials](#credentials) |
@@ -29,6 +31,22 @@ return [
 Custom challenges from plugins work as well: their type in `methods` asks for a code.
 
 The `email` method sends Kirby's own login email with the code. A site that lists it accepts it from every user, also from users who did not turn on the email code as their second factor.
+
+## Time limits
+
+By default, sudo mode lasts for as long as the user stays active. `duration` adds a limit that activity does not extend, so that the user verifies again after a fixed time:
+
+```php
+'grommasdietz.sudo' => [
+    'timeout'  => 300, // locks after 5 minutes without activity
+    'duration' => 900, // locks 15 minutes after unlocking at the latest
+],
+```
+
+Set both to the same value for a fixed time without an inactivity limit of its own. Every new verification starts the time again, also one for a [strict unlock](#strict-unlocks).
+
+> [!IMPORTANT]
+> With a `duration`, the Panel can lock while someone is working. Kirby saves changes to content fields as the user types, but input in an open dialog, drawer or plugin form that needs sudo mode is lost. Choose a duration that leaves enough time for the longest form.
 
 ## Blueprints
 
@@ -168,7 +186,7 @@ fields:
 
 ## Strict unlocks
 
-Sudo mode belongs to the whole session: once a user unlocked, every protected area, page and field opens until the timeout. A strict area, model or field asks for its own unlock as well, and that unlock ends as soon as the user leaves it:
+Sudo mode belongs to the whole session: once a user unlocked, every protected area, page and field opens until sudo mode ends. A strict area, model or field asks for its own unlock as well, and that unlock ends as soon as the user leaves it:
 
 ```yaml
 # site/blueprints/pages/contract.yml
@@ -245,7 +263,7 @@ With `'menu' => false`, the menu has no button, and the [view button](#view-butt
 | --- | --- | --- |
 | `grommasdietz.sudo.unlock:after` | `User $user`, `string $method` | After a user unlocked |
 | `grommasdietz.sudo.unlock:failed` | `User $user`, `string $method` | After a verification failed |
-| `grommasdietz.sudo.lock:after` | `User $user`, `string $reason` | After sudo mode ended: `manual`, `timeout` or `logout` |
+| `grommasdietz.sudo.lock:after` | `User $user`, `string $reason` | After sudo mode ended: `manual`, `timeout` (also at the end of the `duration`) or `logout` |
 
 ```php
 'hooks' => [

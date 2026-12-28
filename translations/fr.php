@@ -11,6 +11,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Déverrouiller avec une clé d’accès',
     'grommasdietz.sudo.menu.locked' => 'Déverrouiller les contenus protégés',
     'grommasdietz.sudo.menu.unlocked' => 'Verrouiller maintenant. Les contenus protégés se verrouillent après {duration} sans activité.',
+    'grommasdietz.sudo.menu.limited' => 'Verrouiller maintenant. Les contenus protégés se verrouillent à la fin du temps imparti, même en cas d’activité.',
     'grommasdietz.sudo.passkey.dismissed' => 'Choisissez à nouveau Déverrouiller pour utiliser une autre méthode de vérification.',
     'grommasdietz.sudo.passkey.text' => 'Votre navigateur demande la clé d’accès de ce compte, par exemple avec votre empreinte digitale ou votre visage.',
     'grommasdietz.sudo.passkey.unsupported' => 'Ce navigateur ne prend pas en charge les clés d’accès. Choisissez une autre méthode.',
@@ -31,6 +32,7 @@ return [
     'grommasdietz.sudo.field.strict' => 'Protégé. Confirmez à nouveau votre identité pour afficher et modifier. Il se verrouille dès que vous le quittez.',
     'grommasdietz.sudo.notification.unlocked' => 'Déverrouillé pendant {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Les contenus protégés ont été verrouillés après une période d’inactivité',
+    'grommasdietz.sudo.notification.duration' => 'Les contenus protégés ont été verrouillés à la fin du temps imparti',
 
     'error.grommasdietz.sudo.required' => 'Confirmez votre identité pour continuer. Déverrouillez les contenus protégés, puis réessayez.',
     'error.grommasdietz.sudo.failed' => 'La vérification a échoué. Réessayez.',

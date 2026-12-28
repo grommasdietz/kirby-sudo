@@ -11,6 +11,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Unlock with passkey',
     'grommasdietz.sudo.menu.locked' => 'Unlock protected content',
     'grommasdietz.sudo.menu.unlocked' => 'Lock now. Protected content locks itself after {duration} without activity.',
+    'grommasdietz.sudo.menu.limited' => 'Lock now. Protected content locks itself when the time is up, also while you are active.',
     'grommasdietz.sudo.passkey.dismissed' => 'Choose Unlock again to use another verification method.',
     'grommasdietz.sudo.passkey.text' => 'Your browser asks for the passkey of this account, for example with your fingerprint or face.',
     'grommasdietz.sudo.passkey.unsupported' => 'This browser does not support passkeys. Choose another method.',
@@ -31,6 +32,7 @@ return [
     'grommasdietz.sudo.field.strict' => 'Protected. Confirm again that it is you to view and edit. It locks again when you leave.',
     'grommasdietz.sudo.notification.unlocked' => 'Unlocked for {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Protected content was locked after inactivity',
+    'grommasdietz.sudo.notification.duration' => 'Protected content was locked because the time was up',
 
     'error.grommasdietz.sudo.required' => 'Confirm it is you to continue. Unlock protected content and try again.',
     'error.grommasdietz.sudo.failed' => 'The verification failed. Try again.',

@@ -27,6 +27,8 @@ export const state = reactive({
   ready: false,
   // When the server grant ends, in milliseconds.
   expiresAt: 0,
+  // When it ends whatever the activity, or 0 without a `duration` option.
+  endsAt: 0,
   // The last activity that has not been sent to the server.
   activityAt: 0,
   now: Date.now(),
@@ -58,7 +60,14 @@ function deadline() {
       ? state.activityAt + state.timeout * 1000
       : 0;
 
-  return Math.max(state.expiresAt, pending);
+  const end = Math.max(state.expiresAt, pending);
+
+  return state.endsAt > 0 ? Math.min(end, state.endsAt) : end;
+}
+
+/** Whether the grant already lasts as long as the `duration` option allows. */
+function limited() {
+  return state.endsAt > 0 && state.expiresAt >= state.endsAt;
 }
 
 function usable() {
@@ -109,6 +118,7 @@ function broadcast(locked) {
     channel?.postMessage({
       locked,
       expiresAt: state.expiresAt,
+      endsAt: state.endsAt,
       timeout: state.timeout,
       methods: [...state.methods],
       menu: state.menu,
@@ -197,7 +207,7 @@ function reveal() {
   });
 }
 
-function refresh(unlocked, { local }) {
+function refresh(unlocked, { local, limit = false }) {
   const app = panel();
   let affected = false;
   if (unlocked) reveal();
@@ -222,7 +232,9 @@ function refresh(unlocked, { local }) {
     app?.notification?.info({
       context: "view",
       icon: "lock",
-      message: app.t("grommasdietz.sudo.notification.timeout"),
+      message: limit
+        ? app.t("grommasdietz.sudo.notification.duration")
+        : app.t("grommasdietz.sudo.notification.timeout"),
     });
   }
 }
@@ -247,6 +259,8 @@ function update(next, {
   const known = state.ready;
   const was = shown;
   const held = state.scopes;
+  // Whether time runs out although the user may be active.
+  const limit = limited();
 
   Object.assign(state, next, { now: Date.now() });
   shown = sudo.unlocked;
@@ -270,7 +284,7 @@ function update(next, {
   const locking = source === "lock" || source === "forget";
   if (!known && !locking) return;
   if (locking || was !== shown || added || (unlocked && shown)) {
-    refresh(shown && !removed && !locking, { local });
+    refresh(shown && !removed && !locking, { local, limit });
   } else if (removed && source !== "load") {
     // The navigating tab already rendered its new view on the server.
     refresh(false, { local });
@@ -289,6 +303,10 @@ function apply(server, options = {}) {
       expiresAt:
         server.unlocked === true
           ? lastTouch + Math.max(0, Number(server.expiresIn) || 0) * 1000
+          : 0,
+      endsAt:
+        server.unlocked === true && typeof server.endsIn === "number"
+          ? lastTouch + Math.max(0, server.endsIn) * 1000
           : 0,
       activityAt: 0,
       timeout: Math.max(1, Number(server.timeout) || state.timeout),
@@ -320,7 +338,7 @@ function touch(force = false) {
     })
     .catch((error) => {
       if (revision === grantRevision && locked(error)) {
-        update({ expiresAt: 0, activityAt: 0, scopes: [] });
+        update({ expiresAt: 0, endsAt: 0, activityAt: 0, scopes: [] });
       }
     })
     .finally(() => {
@@ -340,7 +358,10 @@ function expire() {
     .catch(() => {
       // An unconfirmed timeout only affects what this tab shows.
       if (revision === grantRevision && deadline() <= Date.now()) {
-        update({ expiresAt: 0, activityAt: 0, scopes: [] }, { share: false });
+        update(
+          { expiresAt: 0, endsAt: 0, activityAt: 0, scopes: [] },
+          { share: false },
+        );
       }
     })
     .finally(() => {
@@ -360,7 +381,7 @@ function tick() {
 }
 
 function activity() {
-  if (!sudo.unlocked) return;
+  if (!sudo.unlocked || limited()) return;
 
   const now = Date.now();
   if (now - state.activityAt < 1000) return;
@@ -410,6 +431,7 @@ function listen() {
         {
           ready: true,
           expiresAt: Math.max(0, Number(data.expiresAt) || 0),
+          endsAt: Math.max(0, Number(data.endsAt) || 0),
           activityAt: 0,
           timeout: Math.max(1, Number(data.timeout) || state.timeout),
           methods: Array.isArray(data.methods) ? data.methods : state.methods,
@@ -626,6 +648,11 @@ export const sudo = {
   get remaining() {
     const seconds = Math.ceil((deadline() - state.now) / 1000);
     return Math.min(state.timeout, Math.max(0, seconds));
+  },
+
+  /** Whether activity no longer extends sudo mode. */
+  get limited() {
+    return limited();
   },
 
   /** Verification methods this user can complete in this browser. */

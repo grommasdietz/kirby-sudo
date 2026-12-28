@@ -56,7 +56,7 @@ Choose **Lock** in the menu to lock right away. The current view hides its prote
 
 A strict view also offers **Lock** in its header once it is open. It locks only that view again, and sudo mode goes on for everything else.
 
-Sites can change the timeout, and move or hide the menu button. See [configuration](./configuration.md).
+Sites can change the timeout, limit how long sudo mode lasts [whatever the activity](./configuration.md#time-limits), and move or hide the menu button. See [configuration](./configuration.md).
 
 ---
 
