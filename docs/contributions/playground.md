@@ -61,8 +61,8 @@ The committed config backs the browser tests. To try a variant it does not set, 
 
 | Option | What to look for |
 | --- | --- |
-| `'timeout' => 30` | Sudo mode ends after 30 seconds without activity |
-| `'duration' => 60`, next to `'timeout' => 30` | Activity extends the countdown until one minute after unlocking, then sudo mode ends |
+| `'timeout' => 30` | Sudo mode ends after 30 seconds without activity. On a protected view, a notice announces it 15 seconds before |
+| `'duration' => 60`, next to `'timeout' => 30` | Activity extends the countdown until one minute after unlocking, then sudo mode ends. The notice before it asks to finish instead of to stay active |
 | `'menu' => false` | No menu button. The view buttons unlock, and open views offer Lock, without a countdown |
 | `'methods' => ['totp', 'password']` | An authenticator code, once your account has one |
 | `'credentials' => false` | Adding a passkey needs no sudo mode |

@@ -4,6 +4,7 @@ import {
   dialog,
   login,
   menuButton,
+  reportGrant,
   seed,
   submitPassword,
   unlockWithPassword,
@@ -511,19 +512,9 @@ test.describe("Sudo mode", () => {
   });
 
   test("a duration ends sudo mode while the user is active", async ({ page }) => {
-    // The playground sets no `duration`, so the answers of the server get
-    // the limit of a site that allows seven minutes.
-    let grant = { expiresIn: 300, endsIn: 420 };
-    let touches = 0;
-    await page.route(/\/api\/sudo(\/\w+)?(\?|$)/, async (route) => {
-      if (route.request().url().includes("/sudo/touch")) touches++;
-      const response = await route.fetch();
-      const json = await response.json();
-      await route.fulfill({
-        response,
-        json: json.unlocked === true ? { ...json, ...grant } : json,
-      });
-    });
+    // A site that allows seven minutes.
+    const grant = { expiresIn: 300, endsIn: 420 };
+    const seen = await reportGrant(page, grant);
 
     await page.clock.install();
     await login(page);
@@ -535,7 +526,7 @@ test.describe("Sudo mode", () => {
     // Activity extends the countdown, but only up to the limit.
     await page.clock.fastForward("03:00");
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(2:00|1:5\d)$/);
-    grant = { expiresIn: 240, endsIn: 240 };
+    Object.assign(grant, { expiresIn: 240, endsIn: 240 });
     const touched = page.waitForResponse((response) => response.url().includes("/sudo/touch"));
     await page.mouse.click(700, 500);
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(4:00|3:5\d)$/);
@@ -547,13 +538,122 @@ test.describe("Sudo mode", () => {
     await page.mouse.click(700, 500);
     await page.clock.fastForward("00:10");
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^2:(50|4\d)$/);
-    expect(touches).toBe(1);
+    expect(seen.touches).toBe(1);
 
     // End the fixture's server grant without notifying the browser.
     await api(page, "post", "sudo/lock");
     await page.clock.fastForward("03:00");
     await expect(page.locator(".k-sudo-view")).toBeVisible();
     await expect(page.locator(".k-panel-notification")).toContainText("the time was up");
+  });
+
+  test("a notice announces the lock after inactivity, and activity takes it back", async ({ page }) => {
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+    const notice = page.locator(".k-panel-notification");
+    const badge = menuButton(page).locator(".k-button-badge");
+
+    await page.clock.fastForward("04:25");
+    await expect(badge).toHaveText(/^0:3\d$/);
+    await expect(notice).toHaveCount(0);
+
+    await page.clock.runFor(8000);
+    await expect(notice).toContainText("Click or press a key to stay unlocked");
+    await expect(notice).toHaveAttribute("data-theme", "notice");
+
+    await page.keyboard.press("Shift");
+    await page.clock.runFor(100);
+    await expect(notice).toHaveCount(0);
+    await expect(badge).toHaveText(/^(5:00|4:5\d)$/);
+
+    // Nothing protected is open, so the lock takes nothing away.
+    await page.goto("/panel/languages");
+    await expect(badge).toBeVisible();
+    await page.clock.fastForward("04:35");
+    await expect(badge).toHaveText(/^0:[12]\d$/);
+    await expect(notice).toHaveCount(0);
+  });
+
+  test("the notice leaves an open dialog alone, and the click that takes it back lands", async ({ page }) => {
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+    await page.evaluate(() => window.panel.dialog.open("pages/vault/changeTitle"));
+    const input = page.locator(".k-dialog input").first();
+    const notice = page.locator(".k-dialog-notification");
+    await input.fill("Half typed");
+
+    await page.clock.fastForward("04:35");
+    await expect(notice).toContainText("Click or press a key to stay unlocked");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("Half typed");
+
+    // The dialog moves without the notice, so it waits for a slow click too.
+    const cancel = page.locator(".k-dialog-footer button").first();
+    await cancel.hover();
+    await page.mouse.down();
+    await page.clock.runFor(2000);
+    await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^4:5\d$/);
+    await expect(notice).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.locator(".k-dialog")).toHaveCount(0);
+    await page.clock.runFor(1000);
+    await expect(page.locator(".k-panel-notification")).toHaveCount(0);
+  });
+
+  test("a notice announces the end of the duration until the user closes it", async ({ page }) => {
+    // A site that allows five minutes, whatever the activity.
+    await reportGrant(page, { expiresIn: 300, endsIn: 300 });
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+    const notice = page.locator(".k-panel-notification");
+
+    await page.clock.fastForward("04:05");
+    await expect(notice).toContainText("Finish what you are doing");
+
+    // Activity cannot prevent this lock, so the notice stays.
+    await page.keyboard.press("Shift");
+    await page.clock.runFor(1500);
+    await expect(notice).toContainText("Finish what you are doing");
+
+    // Kirby's notice after saving covers it, and it comes back.
+    await page.evaluate(() => window.panel.notification.success("Saved"));
+    await page.clock.runFor(2000);
+    await expect(notice).toHaveText("Saved");
+    await page.clock.runFor(4000);
+    await expect(notice).toContainText("Finish what you are doing");
+
+    // It moves into a dialog that opens. Closed there, it stays closed.
+    await page.evaluate(() => window.panel.dialog.open("pages/vault/changeTitle"));
+    await page.clock.runFor(1500);
+    const inDialog = page.locator(".k-dialog-notification");
+    await expect(inDialog).toContainText("Finish what you are doing");
+    await inDialog.locator("button").click();
+    await page.clock.runFor(1500);
+    await expect(inDialog).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(1500);
+    await expect(page.locator(".k-dialog")).toHaveCount(0);
+    await expect(notice).toHaveCount(0);
+  });
+
+  test("a lock by hand takes the notice back", async ({ page }) => {
+    await reportGrant(page, { expiresIn: 300, endsIn: 300 });
+    await page.clock.install();
+    await login(page);
+    await page.goto("/panel/pages/vault");
+    await unlockWithPassword(page);
+
+    await page.clock.fastForward("04:05");
+    await expect(page.locator(".k-panel-notification")).toContainText("locks soon");
+    await menuButton(page).click();
+    await expect(page.locator(".k-sudo-view")).toBeVisible();
+    await expect(page.locator(".k-panel-notification")).toHaveCount(0);
   });
 
   test("adding a passkey or authenticator needs sudo mode", async ({ page }) => {

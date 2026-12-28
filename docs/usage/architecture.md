@@ -26,7 +26,7 @@ Every response that depends on sudo mode carries the prop `sudo`. A view of a st
 
 | Part | Role |
 | --- | --- |
-| `src/sudo.js` | Mirrors the grant, counts down, extends it after activity, syncs tabs with a `BroadcastChannel` and reloads what depends on it |
+| `src/sudo.js` | Mirrors the grant, counts down, extends it after activity, announces a lock, syncs tabs with a `BroadcastChannel` and reloads what depends on it |
 | `src/menu.js` | Wraps Kirby's `k-panel-menu` and adds the lock button to the items it receives |
 | `src/header.js` | Wraps Kirby's `k-header` and adds the view button to the header of a protected view, unless the view places it already |
 | `k-sudo-dialog` | Verifies with one of the user's methods and opens a locked dialog or drawer again |
@@ -37,6 +37,8 @@ Every response that depends on sudo mode carries the prop `sudo`. A view of a st
 | `k-sudo-area-layout` | Renders a plugin view with only its layout props until the server answers a lock or unlock, so the answer mounts the plugin's component again |
 
 Activity reaches the server at most every tenth of the timeout, between 5 and 30 seconds, and once more shortly before the grant would end. The server derives the limit of the `duration` option from the verification time in the grant, and the Panel stops sending activity once it can no longer extend the grant. A prepared passkey challenge on hover or focus lets the browser prompt follow the click right away.
+
+The notice before a lock is Kirby's own `panel.notification`, so it shows in an open dialog or drawer without replacing it. It only appears while a lock would take protected content off the screen: 30 seconds before inactivity ends sudo mode, one minute before the `duration` does, and never earlier than half of the timeout. Kirby has one notice at a time, so it waits while another one is open.
 
 Kirby keeps its WebAuthn Panel helper internal. `src/webauthn.js` mirrors its encoding, so the payload matches what Kirby's WebAuthn service verifies.
 

@@ -18,6 +18,12 @@ const ACTIVITY = ["pointerdown", "keydown", "wheel", "touchstart"];
 // Activity that has not reached the server yet is sent this long before
 // the server grant would end.
 const FLUSH_BEFORE = 10_000;
+// A notice announces the lock this long before inactivity ends sudo mode, and
+// earlier when activity cannot prevent it, so that there is time to finish.
+const WARN_BEFORE = 30_000;
+const WARN_BEFORE_LIMIT = 60_000;
+// A click has landed this long after the pointer was released.
+const CLICK = 300;
 // Components of Kirby Sudo itself, which stay open when sudo mode ends.
 const OWN = ["k-sudo-dialog", "k-sudo-drawer"];
 // A passkey challenge that is prepared on hover or focus stays usable this long.
@@ -46,8 +52,14 @@ let listening = false;
 let loading = null;
 let prepared = null;
 let dismissedPasskeyPath = null;
+// A dialog moves when its notice goes, so the notice waits for a click to land.
+let pressed = false;
+let releasedAt = 0;
 let ticker = null;
 let touching = null;
+// The notice before a lock, once it is due: its message, the Panel context it
+// was shown in, whether another notice covers it and whether the user closed it.
+let warning = null;
 
 const panel = () => window.panel;
 
@@ -265,6 +277,7 @@ function update(next, {
   Object.assign(state, next, { now: Date.now() });
   shown = sudo.unlocked;
   schedule();
+  if (!shown) retract();
 
   // A strict unlock in sudo mode changes what the view may show as well.
   const added = shown && state.scopes.some((scope) => !held.includes(scope));
@@ -369,6 +382,91 @@ function expire() {
     });
 }
 
+/** Whether a lock would take protected content off the screen. */
+function exposed() {
+  const { view, drawer, dialog } = panel();
+
+  return (
+    (view?.props?.sudo === true &&
+      !view.props.sudoLocked &&
+      view.component !== "k-sudo-view") ||
+    [drawer, dialog].some(
+      (modal) =>
+        modal?.isOpen &&
+        modal.props?.sudo === true &&
+        !OWN.includes(modal.component),
+    )
+  );
+}
+
+/** Takes the notice before a lock back. Another notice stays. */
+function retract() {
+  const notification = panel()?.notification;
+  if (warning && notification?.isOpen && notification.message === warning.message) {
+    notification.close();
+  }
+  warning = null;
+}
+
+/**
+ * Announces a lock with Kirby's own notice, which shows in the open dialog or
+ * drawer and leaves its input and focus alone. Kirby has one notice at a time
+ * and closes it when a dialog opens, so this one comes back after both, unless
+ * the user closed it.
+ */
+function warn() {
+  const app = panel();
+  const end = deadline();
+  const left = end - state.now;
+  if (left <= 0) return;
+
+  // From here on, only a new verification helps, not activity.
+  const limit = state.endsAt > 0 && end >= state.endsAt;
+  const before = Math.min(
+    limit ? WARN_BEFORE_LIMIT : WARN_BEFORE,
+    state.timeout * 500,
+  );
+
+  if (left > before || !exposed()) {
+    if (!pressed && Date.now() - releasedAt >= CLICK) retract();
+    return;
+  }
+
+  const message = limit
+    ? app.t("grommasdietz.sudo.warning.duration")
+    : app.t("grommasdietz.sudo.warning.timeout");
+  if (warning && warning.message !== message) retract();
+
+  const { context, notification } = app;
+  // The view shows errors in a dialog, but Kirby keeps their notice open.
+  const visible =
+    notification.isOpen &&
+    (notification.type === "fatal" ||
+      (notification.context === context &&
+        (context !== "view" || notification.type !== "error")));
+
+  if (visible) {
+    if (notification.message !== message && !warning?.closed) {
+      warning = { message, covered: true };
+    }
+    return;
+  }
+
+  if (warning && !warning.covered && warning.context === context) {
+    warning.closed = true;
+  }
+  if (warning?.closed) return;
+
+  warning = { message, context };
+  // The lock replaces it. The extra time bridges the answer of the server.
+  notification.info({
+    icon: "clock",
+    message,
+    theme: "notice",
+    timeout: left + 5000,
+  });
+}
+
 function tick() {
   state.now = Date.now();
 
@@ -378,6 +476,15 @@ function tick() {
   }
 
   if (deadline() <= state.now) expire();
+  else warn();
+}
+
+function press(event) {
+  pressed = event.type === "pointerdown";
+  if (pressed) return;
+
+  releasedAt = Date.now();
+  if (warning) window.setTimeout(warn, CLICK);
 }
 
 function activity() {
@@ -390,6 +497,7 @@ function activity() {
   state.now = now;
   state.activityAt = now;
   touch();
+  if (warning) warn();
 }
 
 /**
@@ -419,6 +527,9 @@ function listen() {
   listening = true;
   follow();
 
+  ["pointerdown", "pointerup", "pointercancel"].forEach((event) =>
+    window.addEventListener(event, press, { passive: true, capture: true }),
+  );
   ACTIVITY.forEach((event) =>
     window.addEventListener(event, activity, { passive: true, capture: true }),
   );

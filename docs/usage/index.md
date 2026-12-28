@@ -50,7 +50,9 @@ Users unlock with their own Kirby credentials, in this order by default: passkey
 
 ## Staying unlocked
 
-Sudo mode lasts five minutes by default. Every click, key press, scroll or touch in the Panel starts the countdown again. When it runs out, the Panel locks without asking: an open protected view turns back into its locked state, and a short notice explains why.
+Sudo mode lasts five minutes by default. Every click, key press, scroll or touch in the Panel starts the countdown again. When it runs out, the Panel locks: an open protected view turns back into its locked state, and a short notice explains why.
+
+While protected content is open, a notice announces the lock 30 seconds before. Any activity in the Panel takes it back and keeps the content unlocked.
 
 Choose **Lock** in the menu to lock right away. The current view hides its protected values at once, and every other tab of the browser follows. Logging out ends sudo mode as well.
 

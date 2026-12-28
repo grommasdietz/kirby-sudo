@@ -33,6 +33,8 @@ return [
     'grommasdietz.sudo.notification.unlocked' => 'Für {duration} entsperrt',
     'grommasdietz.sudo.notification.timeout' => 'Geschützte Inhalte wurden nach Inaktivität gesperrt',
     'grommasdietz.sudo.notification.duration' => 'Geschützte Inhalte wurden nach Ablauf der Zeit gesperrt',
+    'grommasdietz.sudo.warning.timeout' => 'Geschützte Inhalte sperren sich gleich. Klicke oder drücke eine Taste, um entsperrt zu bleiben.',
+    'grommasdietz.sudo.warning.duration' => 'Geschützte Inhalte sperren sich gleich. Schließe deine Eingabe ab und entsperre danach erneut.',
 
     'error.grommasdietz.sudo.required' => 'Bestätige, dass du es bist. Entsperre geschützte Inhalte und versuche es erneut.',
     'error.grommasdietz.sudo.failed' => 'Die Bestätigung ist fehlgeschlagen. Versuche es erneut.',
