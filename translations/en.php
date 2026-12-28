@@ -11,7 +11,7 @@ return [
     'grommasdietz.sudo.unlockWithPasskey' => 'Unlock with passkey',
     'grommasdietz.sudo.menu.locked' => 'Unlock protected content',
     'grommasdietz.sudo.menu.unlocked' => 'Lock now. Protected content locks itself after {duration} without activity.',
-    'grommasdietz.sudo.menu.limited' => 'Lock now. Protected content locks itself when the time is up, also while you are active.',
+    'grommasdietz.sudo.menu.limited' => 'Lock now. Protected content locks itself when the time is up, even while you are active.',
     'grommasdietz.sudo.passkey.dismissed' => 'Choose Unlock again to use another verification method.',
     'grommasdietz.sudo.passkey.text' => 'Your browser asks for the passkey of this account, for example with your fingerprint or face.',
     'grommasdietz.sudo.passkey.unsupported' => 'This browser does not support passkeys. Choose another method.',

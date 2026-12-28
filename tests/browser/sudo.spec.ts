@@ -540,7 +540,7 @@ test.describe("Sudo mode", () => {
     await page.mouse.click(700, 500);
     await expect(menuButton(page).locator(".k-button-badge")).toHaveText(/^(4:00|3:5\d)$/);
     await touched;
-    await expect(menuButton(page)).toHaveAttribute("title", /also while you are active/);
+    await expect(menuButton(page)).toHaveAttribute("title", /even while you are active/);
 
     // From then on, activity neither resets it nor reaches the server.
     await page.clock.fastForward("01:00");
