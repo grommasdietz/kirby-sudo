@@ -3,6 +3,12 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## [1.3.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.2.0...v1.3.0) (2026-12-28)
+
+### Features
+
+* limit how long sudo mode lasts with a duration option ([#18](https://github.com/grommasdietz/kirby-sudo/issues/18)) ([63fb5dc](https://github.com/grommasdietz/kirby-sudo/commit/63fb5dcf700ece7c57a33dd86192124a4f40c3e2)), references [#17](https://github.com/grommasdietz/kirby-sudo/issues/17)
+
 ## [1.2.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 ### Features
