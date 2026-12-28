@@ -3,6 +3,12 @@
 > [!NOTE]
 > This file is maintained automatically by semantic-release.
 
+## [1.4.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.3.0...v1.4.0) (2026-12-28)
+
+### Features
+
+* **panel:** announce a lock with a notice ([#19](https://github.com/grommasdietz/kirby-sudo/issues/19)) ([ef6f154](https://github.com/grommasdietz/kirby-sudo/commit/ef6f1547558c2c8f6be6e4d976740a1dbe8b198b))
+
 ## [1.3.0](https://github.com/grommasdietz/kirby-sudo/compare/v1.2.0...v1.3.0) (2026-12-28)
 
 ### Features
