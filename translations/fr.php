@@ -33,6 +33,8 @@ return [
     'grommasdietz.sudo.notification.unlocked' => 'Déverrouillé pendant {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Les contenus protégés ont été verrouillés après une période d’inactivité',
     'grommasdietz.sudo.notification.duration' => 'Les contenus protégés ont été verrouillés à la fin du temps imparti',
+    'grommasdietz.sudo.warning.timeout' => 'Les contenus protégés se verrouillent bientôt. Cliquez ou appuyez sur une touche pour les garder déverrouillés.',
+    'grommasdietz.sudo.warning.duration' => 'Les contenus protégés se verrouillent bientôt. Terminez votre saisie, puis déverrouillez à nouveau.',
 
     'error.grommasdietz.sudo.required' => 'Confirmez votre identité pour continuer. Déverrouillez les contenus protégés, puis réessayez.',
     'error.grommasdietz.sudo.failed' => 'La vérification a échoué. Réessayez.',

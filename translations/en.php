@@ -33,6 +33,8 @@ return [
     'grommasdietz.sudo.notification.unlocked' => 'Unlocked for {duration}',
     'grommasdietz.sudo.notification.timeout' => 'Protected content was locked after inactivity',
     'grommasdietz.sudo.notification.duration' => 'Protected content was locked because the time was up',
+    'grommasdietz.sudo.warning.timeout' => 'Protected content locks soon. Click or press a key to stay unlocked.',
+    'grommasdietz.sudo.warning.duration' => 'Protected content locks soon. Finish what you are doing, then unlock again.',
 
     'error.grommasdietz.sudo.required' => 'Confirm it is you to continue. Unlock protected content and try again.',
     'error.grommasdietz.sudo.failed' => 'The verification failed. Try again.',

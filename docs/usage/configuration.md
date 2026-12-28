@@ -46,7 +46,7 @@ By default, sudo mode lasts for as long as the user stays active. `duration` add
 Set both to the same value, up to 3600, for a fixed time without an inactivity limit of its own. With a longer `duration`, an hour without activity still ends sudo mode. Every new verification starts the time again, also one for a [strict unlock](#strict-unlocks).
 
 > [!IMPORTANT]
-> With a `duration`, the Panel can lock while someone is working. Kirby saves changes to content fields as the user types, but input in an open dialog, drawer or plugin form that needs sudo mode is lost. Choose a duration that leaves enough time for the longest form.
+> With a `duration`, the Panel can lock while someone is working. Kirby saves changes to content fields as the user types, but input in an open dialog, drawer or plugin form that needs sudo mode is lost. A notice announces the lock one minute before. Choose a duration that leaves enough time for the longest form.
 
 ## Blueprints
 

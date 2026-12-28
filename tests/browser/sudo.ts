@@ -78,6 +78,29 @@ export async function api(
   );
 }
 
+/**
+ * Reports a time limit for the grant, as the server of a site with another
+ * `duration` would. The playground sets none. Change `grant` along the way.
+ */
+export async function reportGrant(
+  page: Page,
+  grant: { expiresIn: number; endsIn: number },
+): Promise<{ touches: number }> {
+  const seen = { touches: 0 };
+
+  await page.route(/\/api\/sudo(\/\w+)?(\?|$)/, async (route) => {
+    if (route.request().url().includes("/sudo/touch")) seen.touches++;
+    const response = await route.fetch();
+    const json = await response.json();
+    await route.fulfill({
+      response,
+      json: json.unlocked === true ? { ...json, ...grant } : json,
+    });
+  });
+
+  return seen;
+}
+
 declare global {
   interface Window {
     // The Panel exposes its state on `window.panel`.
