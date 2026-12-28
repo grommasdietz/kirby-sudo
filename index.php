@@ -49,6 +49,8 @@ App::plugin('grommasdietz/sudo', [
         'methods' => Sudo::DEFAULT_METHODS,
         // Seconds without activity until protected content locks again.
         'timeout' => Sudo::DEFAULT_TIMEOUT,
+        // Seconds after unlocking until protected content locks again, whatever the activity. False for no limit.
+        'duration' => false,
         // Panel areas that need sudo mode, in their own default mode or as set here:
         // ['users', 'system'], ['banking' => 'area'], ['banking' => ['strict' => true]] or ['banking' => false].
         'areas' => [],

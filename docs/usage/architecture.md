@@ -36,7 +36,7 @@ Every response that depends on sudo mode carries the prop `sudo`. A view of a st
 | `k-sudo-locked-stats`, `k-sudo-locked-table`, `k-sudo-locked-list` | Locked stand-ins for Kirby's stats, tables and lists in plugin views in `values` mode |
 | `k-sudo-area-layout` | Renders a plugin view with only its layout props until the server answers a lock or unlock, so the answer mounts the plugin's component again |
 
-Activity reaches the server at most every tenth of the timeout, between 5 and 30 seconds, and once more shortly before the grant would end. A prepared passkey challenge on hover or focus lets the browser prompt follow the click right away.
+Activity reaches the server at most every tenth of the timeout, between 5 and 30 seconds, and once more shortly before the grant would end. The server derives the limit of the `duration` option from the verification time in the grant, and the Panel stops sending activity once it can no longer extend the grant. A prepared passkey challenge on hover or focus lets the browser prompt follow the click right away.
 
 Kirby keeps its WebAuthn Panel helper internal. `src/webauthn.js` mirrors its encoding, so the payload matches what Kirby's WebAuthn service verifies.
 

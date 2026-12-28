@@ -106,6 +106,8 @@ export default {
         return this.$t("grommasdietz.sudo.view.lock");
       }
 
+      if (sudo.limited) return this.$t("grommasdietz.sudo.menu.limited");
+
       return this.$t("grommasdietz.sudo.menu.unlocked", {
         duration: duration(sudo.state.timeout),
       });

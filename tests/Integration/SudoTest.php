@@ -26,6 +26,7 @@ final class SudoTest extends SudoTestCase
         self::assertSame([
             'unlocked' => false,
             'expiresIn' => 0,
+            'endsIn' => null,
             'timeout' => 300,
             'methods' => ['password'],
             'menu' => true,
@@ -355,6 +356,106 @@ final class SudoTest extends SudoTestCase
         self::assertSame(Sudo::MAX_TIMEOUT, Sudo::for($this->signIn())->timeout());
     }
 
+    public function testActivityExtendsTheGrantWithoutLimitByDefault(): void
+    {
+        $this->boot();
+        $sudo = $this->unlock($this->signIn());
+
+        $this->verifiedAgo(86400);
+        $sudo->touch();
+
+        self::assertFalse($sudo->duration());
+        self::assertGreaterThan(290, $sudo->remaining());
+        self::assertNull($sudo->state()['endsIn']);
+    }
+
+    public function testDurationEndsTheGrantWhateverTheActivity(): void
+    {
+        $this->boot(['timeout' => 300, 'duration' => 900]);
+        $user = $this->signIn();
+        $sudo = $this->unlock($user);
+
+        self::assertSame(300, $sudo->timeout());
+        self::assertSame(900, $sudo->duration());
+        self::assertGreaterThan(890, $sudo->state()['endsIn']);
+
+        // Activity extends the grant only up to the limit.
+        $this->verifiedAgo(800);
+        $sudo->touch();
+
+        self::assertTrue($sudo->unlocked());
+        self::assertLessThanOrEqual(100, $sudo->remaining());
+        self::assertGreaterThan(90, $sudo->remaining());
+        self::assertSame($sudo->state()['expiresIn'], $sudo->state()['endsIn']);
+
+        $this->verifiedAgo(900);
+        $sudo->touch();
+
+        self::assertFalse($sudo->unlocked());
+        self::assertNull($sudo->state()['endsIn']);
+
+        try {
+            Sudo::ensure();
+            self::fail('A grant must not outlast the duration.');
+        } catch (SudoRequiredException $exception) {
+            self::assertSame(423, $exception->getHttpCode());
+        }
+
+        // A new verification starts the time again.
+        $this->unlock($user);
+
+        self::assertGreaterThan(290, $sudo->remaining());
+        self::assertGreaterThan(890, $sudo->state()['endsIn']);
+    }
+
+    public function testDurationUpToTheTimeoutIsAFixedTime(): void
+    {
+        $this->boot(['timeout' => 900, 'duration' => 900]);
+        $sudo = $this->unlock($this->signIn());
+
+        $this->verifiedAgo(600);
+        $sudo->touch();
+
+        self::assertLessThanOrEqual(300, $sudo->remaining());
+
+        $this->boot(['timeout' => 300, 'duration' => 120]);
+        $sudo = $this->unlock($this->signIn());
+
+        // The Panel names the time that applies.
+        self::assertSame(120, $sudo->state()['timeout']);
+        self::assertLessThanOrEqual(120, $sudo->remaining());
+    }
+
+    public function testInactivityEndsTheGrantBeforeTheDuration(): void
+    {
+        $this->boot(['timeout' => 300, 'duration' => 900]);
+        $sudo = $this->unlock($this->signIn());
+        $session = $this->kirby->auth()->session();
+
+        $session->set(Sudo::GRANT, [...$session->get(Sudo::GRANT), 'expires' => time() - 1]);
+
+        self::assertFalse($sudo->unlocked());
+    }
+
+    public function testDurationNeverTurnsAnUnusableValueIntoNoLimit(): void
+    {
+        foreach ([0, -1, 5, true, 'never'] as $duration) {
+            $this->boot(['duration' => $duration]);
+
+            self::assertSame(Sudo::MIN_TIMEOUT, Sudo::for($this->signIn())->duration());
+        }
+
+        // A grant without a verification time cannot prove that it is recent.
+        $this->boot(['duration' => 900]);
+        $sudo = $this->unlock($this->signIn());
+        $session = $this->kirby->auth()->session();
+        $grant = $session->get(Sudo::GRANT);
+        unset($grant['verifiedAt']);
+        $session->set(Sudo::GRANT, $grant);
+
+        self::assertFalse($sudo->unlocked());
+    }
+
     public function testMenuOptionAndButton(): void
     {
         $this->boot(['menu' => false]);
@@ -366,5 +467,12 @@ final class SudoTest extends SudoTestCase
             ['component' => 'k-sudo-menu-button', 'key' => 'sudo', 'props' => []],
             Sudo::menuButton()->render(),
         );
+    }
+
+    /** Dates the verification of the current grant back. */
+    private function verifiedAgo(int $seconds): void
+    {
+        $session = $this->kirby->auth()->session();
+        $session->set(Sudo::GRANT, [...$session->get(Sudo::GRANT), 'verifiedAt' => time() - $seconds]);
     }
 }
