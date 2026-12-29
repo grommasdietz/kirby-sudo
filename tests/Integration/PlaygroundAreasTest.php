@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -36,7 +36,7 @@ final class PlaygroundAreasTest extends SudoTestCase
 
     /** @param array{locked: string, sudo: string, strict: string} $shows */
     #[DataProvider('areas')]
-    public function testTheAreaFollowsItsMode(string $area, ?string $mode, bool $strict, array $shows): void
+    public function testTheAreaFollowsItsMode(string $area, string|null $mode, bool $strict, array $shows): void
     {
         $this->boot();
 
@@ -47,7 +47,7 @@ final class PlaygroundAreasTest extends SudoTestCase
 
     /** @param array{locked: string, sudo: string, strict: string} $shows */
     #[DataProvider('areas')]
-    public function testTheViewShowsOnlyWhatTheSessionMayOpen(string $area, ?string $mode, bool $strict, array $shows): void
+    public function testTheViewShowsOnlyWhatTheSessionMayOpen(string $area, string|null $mode, bool $strict, array $shows): void
     {
         foreach ($shows as $state => $expected) {
             // The view names itself as the tab's view, as on a reload.
@@ -84,7 +84,7 @@ final class PlaygroundAreasTest extends SudoTestCase
 
     /** @param array{locked: string, sudo: string, strict: string} $shows */
     #[DataProvider('areas')]
-    public function testDialogsDrawersDropdownsAndSearchesNeedTheUnlockOfTheArea(string $area, ?string $mode, bool $strict, array $shows): void
+    public function testDialogsDrawersDropdownsAndSearchesNeedTheUnlockOfTheArea(string $area, string|null $mode, bool $strict, array $shows): void
     {
         foreach (['locked', 'sudo', 'strict'] as $state) {
             $this->request('panel/' . $area, query: ['_referrer' => $area]);

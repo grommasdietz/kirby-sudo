@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Guard;
 
@@ -33,7 +33,7 @@ use Kirby\Toolkit\I18n;
  */
 final class PanelGuard
 {
-    public static function route(Route $route, ?string $path, string $method): Route
+    public static function route(Route $route, string|null $path, string $method): Route
     {
         $attributes = $route->attributes();
 
@@ -51,7 +51,7 @@ final class PanelGuard
 
         $kirby = App::instance();
         $protection = Protection::for($kirby);
-        $full = trim((string) $path, '/');
+        $full = trim((string)$path, '/');
         $relative = Protection::relative($full, $type);
         $target = Protection::target($relative);
         $view = $type === 'view' && strtoupper($method) === 'GET';
@@ -72,7 +72,7 @@ final class PanelGuard
         $required = $protection->required($target);
 
         if ($byArea && $protection->strict($area)) {
-            $required[] = Scope::area((string) $area);
+            $required[] = Scope::area((string)$area);
         }
 
         $fields = [];
@@ -234,8 +234,8 @@ final class PanelGuard
      * placeholder in place of each protected field.
      *
      * @param list<string> $fields
+     * @param $strict Whether the session is in sudo mode and only a strict unlock is missing.
      * @param list<string> $strictFields
-     * @param bool $strict Whether the session is in sudo mode and only a strict unlock is missing.
      */
     public static function redact(mixed $result, array $fields, bool $strict = false, array $strictFields = []): mixed
     {
@@ -271,12 +271,12 @@ final class PanelGuard
         }
 
         foreach (array_keys($array) as $key) {
-            if (in_array(strtolower((string) $key), $fields, true)) {
+            if (in_array(strtolower((string)$key), $fields, true)) {
                 unset($array[$key]);
             }
         }
 
-        return $object ? (object) $array : $array;
+        return $object ? (object)$array : $array;
     }
 
     /**
@@ -297,12 +297,12 @@ final class PanelGuard
             }
 
             foreach ($column['fields'] as $name => $props) {
-                if (in_array(strtolower((string) $name), $fields, true) && is_array($props)) {
+                if (in_array(strtolower((string)$name), $fields, true) && is_array($props)) {
                     $tab['columns'][$index]['fields'][$name] = self::placeholder(
-                        (string) $name,
+                        (string)$name,
                         $props,
                         $strict,
-                        in_array(strtolower((string) $name), $strictFields, true),
+                        in_array(strtolower((string)$name), $strictFields, true),
                     );
                 }
             }
@@ -316,7 +316,7 @@ final class PanelGuard
      * It has no value and is never submitted. Plugins use `Sudo::placeholder()`.
      *
      * @param array<array-key, mixed> $props
-     * @param bool $strict Whether the session is in sudo mode and only a strict unlock is missing.
+     * @param $strict Whether the session is in sudo mode and only a strict unlock is missing.
      * @return array<string, mixed>
      */
     public static function placeholder(string $name, array $props, bool $strict, bool $strictField): array
@@ -344,8 +344,8 @@ final class PanelGuard
         string $type,
         string $method,
         string $path,
-        ?Closure $original,
-        ?string $area,
+        Closure|null $original,
+        string|null $area,
         string $full,
         bool $strict,
         array $scopes,
@@ -385,7 +385,7 @@ final class PanelGuard
      * @param (Closure(): mixed)|null $original
      * @param list<string> $scopes
      */
-    private static function lockedView(?Closure $original, ?string $area, bool $strict, array $scopes): View
+    private static function lockedView(Closure|null $original, string|null $area, bool $strict, array $scopes): View
     {
         $view = $original !== null ? $original() : null;
 

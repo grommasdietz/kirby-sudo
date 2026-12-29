@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 // Loads the plugin the way a site that installed it with Composer does, through the playground's
 // autoloader and path install, and reports whether index.php also loaded the checkout's vendor folder.

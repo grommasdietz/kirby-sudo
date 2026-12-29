@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Exception;
 
@@ -16,12 +16,10 @@ use Throwable;
 final class VerificationException extends Exception
 {
     protected static string $defaultFallback = 'The verification failed. Try again.';
-
     protected static int $defaultHttpCode = 403;
-
     protected static string $defaultKey = 'grommasdietz.sudo.failed';
 
-    public static function failed(?Throwable $previous = null): self
+    public static function failed(Throwable|null $previous = null): self
     {
         return new self(
             key: 'grommasdietz.sudo.failed',

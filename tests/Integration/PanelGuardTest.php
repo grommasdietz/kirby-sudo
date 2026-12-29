@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -178,8 +178,8 @@ final class PanelGuardTest extends SudoTestCase
         self::assertInstanceOf(View::class, $view);
         self::assertSame('k-site-view', $view->component);
         self::assertTrue($view->attrs['sudo']);
-        self::assertSame(['notes' => 'Public'], (array) $view->attrs['versions']['latest']);
-        self::assertSame(['notes' => 'Public'], (array) $view->attrs['versions']['changes']);
+        self::assertSame(['notes' => 'Public'], (array)$view->attrs['versions']['latest']);
+        self::assertSame(['notes' => 'Public'], (array)$view->attrs['versions']['changes']);
         self::assertSame(
             ['name' => 'apikey', 'type' => 'sudo', 'label' => 'API key', 'width' => '1/2', 'hidden' => false, 'saveable' => false, 'sudo' => true],
             $view->attrs['tab']['columns'][0]['fields']['apikey'],
@@ -243,8 +243,8 @@ final class PanelGuardTest extends SudoTestCase
         return new View(
             component: 'k-site-view',
             versions: [
-                'latest' => (object) ['notes' => 'Public', 'apikey' => 'TEST-key'],
-                'changes' => (object) ['notes' => 'Public', 'APIKEY' => 'TEST-key'],
+                'latest' => (object)['notes' => 'Public', 'apikey' => 'TEST-key'],
+                'changes' => (object)['notes' => 'Public', 'APIKEY' => 'TEST-key'],
             ],
             tab: [
                 'name' => 'main',

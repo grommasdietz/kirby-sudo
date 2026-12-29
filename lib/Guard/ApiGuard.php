@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Guard;
 
@@ -46,7 +46,7 @@ final class ApiGuard
              * @var Closure $core
              * @psalm-suppress UnresolvableInclude
              */
-            $core = include (string) $kirby->root('kirby') . '/config/api/authentication.php';
+            $core = include (string)$kirby->root('kirby') . '/config/api/authentication.php';
             $user = $core->call($this);
 
             ApiGuard::check($this);
@@ -98,7 +98,7 @@ final class ApiGuard
      *
      * @return list<string>|null
      */
-    private static function required(Api $api, App $kirby, string $path): ?array
+    private static function required(Api $api, App $kirby, string $path): array|null
     {
         $protection = Protection::for($kirby);
 
@@ -117,8 +117,8 @@ final class ApiGuard
         }
 
         if (
-            $api->requestMethod() === 'POST'
-            && in_array($target['rest'], ['changes/save', 'changes/publish'], true)
+            $api->requestMethod() === 'POST' &&
+            in_array($target['rest'], ['changes/save', 'changes/publish'], true)
         ) {
             $model = $target['model'];
             $fields = $protection->fields($model);
@@ -148,7 +148,7 @@ final class ApiGuard
     public static function changed(ModelWithContent $model, array $fields, array $input): array
     {
         $submitted = array_values(array_intersect(
-            array_map(static fn (int|string $key): string => strtolower((string) $key), array_keys($input)),
+            array_map(static fn (int|string $key): string => strtolower((string)$key), array_keys($input)),
             $fields,
         ));
 
@@ -184,9 +184,9 @@ final class ApiGuard
      * The path of the current API request, relative to the API slug, as
      * Kirby's router sees it. Null outside of an API request.
      */
-    public static function path(App $kirby): ?string
+    public static function path(App $kirby): string|null
     {
-        $slug = trim((string) $kirby->option('api.slug', 'api'), '/');
+        $slug = trim((string)$kirby->option('api.slug', 'api'), '/');
         $path = trim($kirby->path(), '/');
 
         if ($path === $slug) {

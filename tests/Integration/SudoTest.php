@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -101,7 +101,7 @@ final class SudoTest extends SudoTestCase
         self::assertSame(['method' => 'totp'], $sudo->begin('totp'));
 
         try {
-            $sudo->unlock('totp', '000000' === $totp->generate() ? '111111' : '000000');
+            $sudo->unlock('totp', $totp->generate() === '000000' ? '111111' : '000000');
             self::fail('A wrong code must not unlock sudo mode.');
         } catch (VerificationException $exception) {
             self::assertSame(403, $exception->getHttpCode());

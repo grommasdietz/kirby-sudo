@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo;
 
@@ -15,7 +15,7 @@ use Kirby\Panel\Ui\Component;
  */
 final class MenuButton extends Component
 {
-    protected ?string $key = 'sudo';
+    protected string|null $key = 'sudo';
 
     public function __construct()
     {
