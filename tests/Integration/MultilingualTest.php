@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -125,7 +125,7 @@ final class MultilingualTest extends SudoTestCase
      * @param array<string, mixed> $query
      * @param array<string, mixed> $body
      */
-    private function multilingual(?string $path = null, array $query = [], string $method = 'GET', array $body = []): App
+    private function multilingual(string|null $path = null, array $query = [], string $method = 'GET', array $body = []): App
     {
         $languages = [
             ['code' => 'en', 'name' => 'English', 'default' => true],

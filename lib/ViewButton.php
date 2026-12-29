@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo;
 
@@ -55,7 +55,7 @@ final class ViewButton
      *
      * @return array<string, mixed>|null
      */
-    public static function for(?ModelWithContent $model = null): ?array
+    public static function for(ModelWithContent|null $model = null): array|null
     {
         return Sudo::current() !== null ? ['component' => 'k-sudo-view-button'] : null;
     }

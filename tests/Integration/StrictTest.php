@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -124,7 +124,7 @@ final class StrictTest extends SudoTestCase
         $view = $this->call(PanelGuard::route($this->ledgerRoute(), 'pages/ledger', 'GET'));
 
         self::assertTrue($view->attrs['sudo']);
-        self::assertArrayNotHasKey('balance', (array) $view->attrs['versions']['latest']);
+        self::assertArrayNotHasKey('balance', (array)$view->attrs['versions']['latest']);
         self::assertSame('Public ledger notes', $view->attrs['versions']['latest']->notes);
         self::assertSame('sudo', $view->attrs['tab']['columns'][0]['fields']['balance']['type']);
         self::assertTrue($view->attrs['tab']['columns'][0]['fields']['balance']['strict']);
@@ -425,7 +425,7 @@ final class StrictTest extends SudoTestCase
         return new View(
             component: 'k-page-view',
             versions: [
-                'latest' => (object) ['notes' => 'Public ledger notes', 'balance' => 'ledger-balance-4711'],
+                'latest' => (object)['notes' => 'Public ledger notes', 'balance' => 'ledger-balance-4711'],
             ],
             tab: [
                 'name' => 'main',

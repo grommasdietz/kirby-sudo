@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Guard;
 
@@ -25,7 +25,7 @@ final class ContentGuard
      * @param array<array-key, mixed> $strings
      * @throws SudoRequiredException
      */
-    public static function update(ModelWithContent $model, array $strings, ?string $languageCode = null): void
+    public static function update(ModelWithContent $model, array $strings, string|null $languageCode = null): void
     {
         $sudo = Sudo::current();
 
@@ -51,7 +51,7 @@ final class ContentGuard
         }
 
         $all = $protection->model($model)
-            ? array_map(static fn (int|string $key): string => (string) $key, array_keys($strings))
+            ? array_map(static fn (int|string $key): string => (string)$key, array_keys($strings))
             : null;
 
         $names = match (true) {
@@ -81,6 +81,6 @@ final class ContentGuard
 
     private static function string(mixed $value): string
     {
-        return is_scalar($value) ? (string) $value : '';
+        return is_scalar($value) ? (string)$value : '';
     }
 }

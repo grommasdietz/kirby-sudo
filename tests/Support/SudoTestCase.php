@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Support;
 
@@ -9,6 +9,7 @@ use GrommasDietz\Sudo\Tests\TestCase;
 use Kirby\Cms\App;
 use Kirby\Cms\User;
 use Kirby\Filesystem\Dir;
+use Kirby\Http\Response;
 
 /**
  * Boots the playground with temporary accounts, sessions and content,
@@ -140,7 +141,7 @@ abstract class SudoTestCase extends TestCase
             'headers' => $request->headers(),
             'query' => $request->query()->toArray(),
         ]);
-        self::assertInstanceOf(\Kirby\Http\Response::class, $response);
+        self::assertInstanceOf(Response::class, $response);
 
         $data = json_decode($response->body(), true);
 

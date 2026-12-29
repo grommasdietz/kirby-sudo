@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo;
 
@@ -48,15 +48,14 @@ final class Protection
     ];
 
     /** @var WeakMap<App, self>|null */
-    private static ?WeakMap $instances = null;
+    private static WeakMap|null $instances = null;
 
     /** @var array<string, array{mode: self::AREA|self::VALUES, strict: bool}|null> */
     private array $declared = [];
 
     /** @var array<string, mixed>|null The `sudo` values of `panel.menu` entries by area ID. */
-    private ?array $menu = null;
-
-    private ?Router $router = null;
+    private array|null $menu = null;
+    private Router|null $router = null;
 
     private function __construct(
         private readonly App $kirby,
@@ -71,7 +70,7 @@ final class Protection
     }
 
     /** Whether the area needs sudo mode as a whole. */
-    public function area(?string $id): bool
+    public function area(string|null $id): bool
     {
         return $this->mode($id) === self::AREA;
     }
@@ -83,13 +82,13 @@ final class Protection
      *
      * @return self::AREA|self::VALUES|null
      */
-    public function mode(?string $id): ?string
+    public function mode(string|null $id): string|null
     {
         return $this->level($id)['mode'] ?? null;
     }
 
     /** Whether the area needs a strict unlock, which ends when the tab leaves it. */
-    public function strict(?string $id): bool
+    public function strict(string|null $id): bool
     {
         return ($this->level($id)['strict'] ?? false) === true;
     }
@@ -111,7 +110,7 @@ final class Protection
      * The scope of a model that needs a strict unlock as a whole, or null.
      * Files of a strict model belong to its scope.
      */
-    public function strictModel(ModelWithContent $model): ?string
+    public function strictModel(ModelWithContent $model): string|null
     {
         if ($this->own($model) === self::STRICT) {
             return Scope::model($model);
@@ -128,7 +127,7 @@ final class Protection
      * The strict scope that a model's view belongs to: its own, when the
      * model or one of its fields is strict, or its parent's for a file.
      */
-    public function scope(ModelWithContent $model): ?string
+    public function scope(ModelWithContent $model): string|null
     {
         if ($this->model($model)) {
             return $this->strictModel($model);
@@ -196,7 +195,7 @@ final class Protection
      *
      * @return array{model: ModelWithContent, rest: string, field: string|null}|null
      */
-    public static function target(string $path): ?array
+    public static function target(string $path): array|null
     {
         $path = trim($path, '/');
         $pattern = '~^(site|account|pages/[^/]+|users/[^/]+)(?:/files/([^/]+))?(?:/(.*))?$~';
@@ -243,7 +242,7 @@ final class Protection
      *
      * @param array{model: ModelWithContent, rest: string, field: string|null}|null $target
      */
-    public function protects(?array $target): bool
+    public function protects(array|null $target): bool
     {
         if ($target === null) {
             return false;
@@ -253,8 +252,8 @@ final class Protection
             return true;
         }
 
-        return $target['field'] !== null
-            && in_array($target['field'], $this->fields($target['model']), true);
+        return $target['field'] !== null &&
+            in_array($target['field'], $this->fields($target['model']), true);
     }
 
     /**
@@ -265,7 +264,7 @@ final class Protection
      * @param array{model: ModelWithContent, rest: string, field: string|null}|null $target
      * @return list<string>
      */
-    public function required(?array $target): array
+    public function required(array|null $target): array
     {
         if ($target === null) {
             return [];
@@ -293,12 +292,12 @@ final class Protection
      * @param array{model: ModelWithContent, rest: string, field: string|null}|null $target
      * @return list<string>
      */
-    public function scopes(?string $area, ?array $target): array
+    public function scopes(string|null $area, array|null $target): array
     {
         $scopes = [];
 
         if ($this->strict($area)) {
-            $scopes[] = Scope::area((string) $area);
+            $scopes[] = Scope::area((string)$area);
         }
 
         if ($target !== null && ($scope = $this->scope($target['model'])) !== null) {
@@ -339,7 +338,7 @@ final class Protection
     /**
      * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
      */
-    private function level(?string $id): ?array
+    private function level(string|null $id): array|null
     {
         if ($id === null || $id === '' || $id === 'sudo') {
             return null;
@@ -408,7 +407,7 @@ final class Protection
     }
 
     /** @return array{mode: self::AREA|self::VALUES, strict: bool}|null */
-    private function declared(string $id): ?array
+    private function declared(string $id): array|null
     {
         if (array_key_exists($id, $this->declared) === false) {
             $this->declared[$id] = $this->declaredByArea($id);
@@ -428,7 +427,7 @@ final class Protection
      * @param array{mode: self::AREA|self::VALUES, strict: bool}|null $default
      * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
      */
-    private static function normalize(mixed $value, ?array $default = null): ?array
+    private static function normalize(mixed $value, array|null $default = null): array|null
     {
         if ($value === self::STRICT) {
             $value = ['strict' => true];
@@ -457,7 +456,7 @@ final class Protection
     }
 
     /** @return self::AREA|self::VALUES|null */
-    private static function modeOf(mixed $value): ?string
+    private static function modeOf(mixed $value): string|null
     {
         return match ($value) {
             true, self::AREA => self::AREA,
@@ -472,7 +471,7 @@ final class Protection
      *
      * @return array{mode: self::AREA|self::VALUES, strict: bool}|null
      */
-    private function declaredByArea(string $id): ?array
+    private function declaredByArea(string $id): array|null
     {
         $extensions = $this->kirby->extensions('areas');
         $definitions = is_array($extensions[$id] ?? null) ? $extensions[$id] : [];

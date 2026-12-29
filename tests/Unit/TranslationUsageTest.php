@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Unit;
 
@@ -64,14 +64,14 @@ final class TranslationUsageTest extends TestCase
         $keys = self::DYNAMIC;
 
         foreach (self::files($root . '/src', ['js', 'vue']) as $file) {
-            preg_match_all('~["\'](grommasdietz\.sudo\.[A-Za-z0-9.]+[A-Za-z0-9])["\']~', (string) file_get_contents($file), $matches);
+            preg_match_all('~["\'](grommasdietz\.sudo\.[A-Za-z0-9.]+[A-Za-z0-9])["\']~', (string)file_get_contents($file), $matches);
             array_push($keys, ...$matches[1]);
         }
 
         $php = [$root . '/index.php', ...self::files($root . '/lib', ['php']), ...self::files($root . '/config', ['php'])];
 
         foreach ($php as $file) {
-            $source = (string) file_get_contents($file);
+            $source = (string)file_get_contents($file);
 
             preg_match_all('~(?:I18n::translate\(|\'label\' => )(?:\$\w+ \? )?\'(grommasdietz\.sudo[A-Za-z0-9.]*)\'(?: : \'(grommasdietz\.sudo[A-Za-z0-9.]*)\')?~', $source, $matches);
             array_push($keys, ...array_filter([...$matches[1], ...$matches[2]]));

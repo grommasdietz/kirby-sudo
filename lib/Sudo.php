@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo;
 
@@ -31,16 +31,12 @@ use Throwable;
 final class Sudo
 {
     public const string GRANT = 'grommasdietz.sudo.grant';
-
     public const string PENDING = 'grommasdietz.sudo.pending';
 
     /** @var list<string> */
     public const array DEFAULT_METHODS = ['webauthn', 'totp', 'password'];
-
     public const int DEFAULT_TIMEOUT = 300;
-
     public const int MIN_TIMEOUT = 30;
-
     public const int MAX_TIMEOUT = 3600;
 
     private function __construct(
@@ -61,7 +57,7 @@ final class Sudo
      * a grant, and outside of a Kirby request. Impersonation does not change
      * the session user, so code that impersonates still sees the real grant.
      */
-    public static function current(): ?self
+    public static function current(): self|null
     {
         $kirby = App::instance(null, true);
 
@@ -89,7 +85,7 @@ final class Sudo
      * true when the site protects that area in neither mode, so a plugin
      * shows its values. A strict area also needs its own unlock.
      */
-    public static function active(?string $area = null): bool
+    public static function active(string|null $area = null): bool
     {
         if ($area !== null && self::area($area) === null) {
             return true;
@@ -107,7 +103,7 @@ final class Sudo
      *
      * @throws SudoRequiredException
      */
-    public static function ensure(?string $area = null): void
+    public static function ensure(string|null $area = null): void
     {
         if ($area !== null && self::area($area) === null) {
             return;
@@ -131,7 +127,7 @@ final class Sudo
      *
      * @return Protection::AREA|Protection::VALUES|null
      */
-    public static function area(string $id): ?string
+    public static function area(string $id): string|null
     {
         $kirby = App::instance(null, true);
 
@@ -143,7 +139,7 @@ final class Sudo
      * the area needs no strict unlock. Panel code passes it to
      * `this.$sudo.allows()`.
      */
-    public static function scope(string $area): ?string
+    public static function scope(string $area): string|null
     {
         $kirby = App::instance(null, true);
 
@@ -247,7 +243,7 @@ final class Sudo
     /** Seconds without activity until sudo mode ends, never longer than `duration()`. */
     public function timeout(): int
     {
-        $timeout = (int) $this->kirby->option('grommasdietz.sudo.timeout', self::DEFAULT_TIMEOUT);
+        $timeout = (int)$this->kirby->option('grommasdietz.sudo.timeout', self::DEFAULT_TIMEOUT);
         $timeout = min(self::MAX_TIMEOUT, max(self::MIN_TIMEOUT, $timeout));
         $duration = $this->duration();
 
@@ -262,7 +258,7 @@ final class Sudo
     {
         $duration = $this->kirby->option('grommasdietz.sudo.duration', false);
 
-        return $duration === false || $duration === null ? false : max(self::MIN_TIMEOUT, (int) $duration);
+        return $duration === false || $duration === null ? false : max(self::MIN_TIMEOUT, (int)$duration);
     }
 
     public function unlocked(): bool
@@ -276,9 +272,9 @@ final class Sudo
         $grant = $this->session()->get(self::GRANT);
 
         if (
-            is_array($grant) === false
-            || ($grant['user'] ?? null) !== $this->user->id()
-            || is_int($grant['expires'] ?? null) === false
+            is_array($grant) === false ||
+            ($grant['user'] ?? null) !== $this->user->id() ||
+            is_int($grant['expires'] ?? null) === false
         ) {
             return 0;
         }
@@ -493,11 +489,11 @@ final class Sudo
         $stored = $session->get(self::PENDING);
 
         if (
-            is_array($stored) === false
-            || ($stored['user'] ?? null) !== $this->user->id()
-            || ($stored['method'] ?? null) !== $method
-            || is_int($stored['expires'] ?? null) === false
-            || $stored['expires'] < time()
+            is_array($stored) === false ||
+            ($stored['user'] ?? null) !== $this->user->id() ||
+            ($stored['method'] ?? null) !== $method ||
+            is_int($stored['expires'] ?? null) === false ||
+            $stored['expires'] < time()
         ) {
             $session->remove(self::PENDING);
             throw VerificationException::expired();
@@ -548,7 +544,7 @@ final class Sudo
      *
      * @param array<array-key, mixed> $grant
      */
-    private function limit(array $grant): ?int
+    private function limit(array $grant): int|null
     {
         $duration = $this->duration();
 

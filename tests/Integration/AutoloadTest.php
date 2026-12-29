@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -19,7 +19,7 @@ final class AutoloadTest extends TestCase
         // site's packages.
         $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/Fixtures/autoload-probe.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         self::assertIsResource($process);
-        $output = (string) stream_get_contents($pipes[1]) . (string) stream_get_contents($pipes[2]);
+        $output = (string)stream_get_contents($pipes[1]) . (string)stream_get_contents($pipes[2]);
         proc_close($process);
 
         self::assertSame('skipped', trim($output));

@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo;
 
@@ -31,7 +31,7 @@ final class Scope
             $model instanceof Page => 'page:' . $model->id(),
             $model instanceof User => 'user:' . $model->id(),
             $model instanceof File => 'file:' . $model->id(),
-            default => 'model:' . (string) $model->id(),
+            default => 'model:' . (string)$model->id(),
         };
     }
 }

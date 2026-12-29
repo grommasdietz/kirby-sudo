@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
@@ -9,6 +9,7 @@ use GrommasDietz\Sudo\Guard\ApiGuard;
 use GrommasDietz\Sudo\Sudo;
 use GrommasDietz\Sudo\Tests\Support\SudoTestCase;
 use Kirby\Api\Api;
+use Kirby\Cms\App;
 
 final class ApiGuardTest extends SudoTestCase
 {
@@ -168,7 +169,7 @@ final class ApiGuardTest extends SudoTestCase
     }
 
     /** @param array<string, mixed> $input */
-    private function bootSave(array $input): \Kirby\Cms\App
+    private function bootSave(array $input): App
     {
         return $this->boot(props: [
             'path' => 'api/site/changes/save',

@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Exception;
 
@@ -16,8 +16,6 @@ use Kirby\Exception\Exception;
 final class SudoRequiredException extends Exception
 {
     protected static string $defaultFallback = 'Verify it’s you to continue.';
-
     protected static int $defaultHttpCode = 423;
-
     protected static string $defaultKey = 'grommasdietz.sudo.required';
 }

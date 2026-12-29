@@ -1,11 +1,12 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace GrommasDietz\Sudo\Tests\Integration;
 
 use GrommasDietz\Sudo\Sudo;
 use GrommasDietz\Sudo\Tests\Support\SudoTestCase;
+use Kirby\Cms\User;
 
 /**
  * Kirby's own Panel views, dialogs, drawers, dropdowns and searches of the
@@ -249,7 +250,7 @@ final class PanelRoutesTest extends SudoTestCase
     }
 
     /** A user whose role blueprint protects the whole account. */
-    private function client(): \Kirby\Cms\User
+    private function client(): User
     {
         return $this->kirby->impersonate('kirby', fn () => $this->kirby->users()->create([
             'email' => 'client@example.invalid',

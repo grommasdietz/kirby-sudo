@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 use GrommasDietz\Sudo\Guard\ApiGuard;
 use GrommasDietz\Sudo\Guard\ContentGuard;
@@ -73,7 +73,7 @@ App::plugin('grommasdietz/sudo', [
             // `- sudo` in a blueprint's `buttons` adds an unlock button to
             // the view. It only shows while a field of the view is locked.
             'buttons' => [
-                'sudo' => fn (?ModelWithContent $model = null) => ViewButton::for($model),
+                'sudo' => fn (ModelWithContent|null $model = null) => ViewButton::for($model),
             ],
             // Opens the unlock dialog from any button with `dialog: 'sudo'`.
             // `sudo?path=…` verifies for another Panel path than the view.
@@ -91,23 +91,23 @@ App::plugin('grommasdietz/sudo', [
         ],
     ],
     'hooks' => [
-        'panel.route:before' => function (Route $route, ?string $path = null, string $method = 'GET'): Route {
+        'panel.route:before' => function (Route $route, string|null $path = null, string $method = 'GET'): Route {
             return PanelGuard::route($route, $path, $method);
         },
-        'page.update:before' => function (Page $page, array $strings, ?string $languageCode = null): void {
+        'page.update:before' => function (Page $page, array $strings, string|null $languageCode = null): void {
             ContentGuard::update($page, $strings, $languageCode);
         },
-        'site.update:before' => function (Site $site, array $strings, ?string $languageCode = null): void {
+        'site.update:before' => function (Site $site, array $strings, string|null $languageCode = null): void {
             ContentGuard::update($site, $strings, $languageCode);
         },
-        'user.update:before' => function (User $user, array $strings, ?string $languageCode = null): void {
+        'user.update:before' => function (User $user, array $strings, string|null $languageCode = null): void {
             ContentGuard::update($user, $strings, $languageCode);
         },
-        'file.update:before' => function (File $file, array $strings, ?string $languageCode = null): void {
+        'file.update:before' => function (File $file, array $strings, string|null $languageCode = null): void {
             ContentGuard::update($file, $strings, $languageCode);
         },
         // Clear the grant before Kirby decides whether the session is empty.
-        'user.logout:before' => function (User $user, ?Session $session = null): void {
+        'user.logout:before' => function (User $user, Session|null $session = null): void {
             Sudo::for($user)->lock('logout');
             $session?->remove(Sudo::GRANT);
             $session?->remove(Sudo::PENDING);
